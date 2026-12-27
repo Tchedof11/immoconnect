@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Publier une annonce - ImmoConnect</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f7f5;color:#24352b}
+header{background:#176b3a;color:white;padding:20px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0}
+main{max-width:650px;margin:25px auto;padding:20px}
+form{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 12px #00000012}
+h2{color:#176b3a;margin-top:0}
+h3{color:#176b3a;margin-top:25px}
+label{display:block;font-weight:bold;margin:16px 0 7px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #ccd5ce;border-radius:7px;font-size:16px;background:white}
+textarea{min-height:100px}
+button{width:100%;padding:15px;margin-top:25px;background:#176b3a;color:white;border:0;border-radius:8px;font-size:17px;font-weight:bold}
+.note{font-size:13px;color:#68756c;margin-top:6px}
+.hidden{display:none}
+footer{text-align:center;padding:20px;color:#68756c}
+</style>
+</head>
+<body>
+
+<header>
+<h1>ImmoConnect</h1>
+<p>Publiez votre bien immobilier</p>
+</header>
+
+<main>
+<form id="annonceForm">
+<h2>Nouvelle annonce</h2>
+<p>Remplissez les informations de votre bien.</p>
+
+<h3>1. Type de bien</h3>
+
+<label>Que souhaitez-vous proposer ?</label>
+<select id="typeBien" required>
+<option value="">Choisir une catégorie</option>
+<option value="Chambre à louer">Chambre à louer</option>
+<option value="Maison à louer">Maison à louer</option>
+<option value="Appartement à louer">Appartement à louer</option>
+<option value="Maison à vendre">Maison à vendre</option>
+<option value="Terrain à vendre">Terrain à vendre</option>
+<option value="Boutique ou magasin">Boutique ou magasin</option>
+<option value="Bureau">Bureau</option>
+<option value="Autre">Autre bien</option>
+</select>
+
+<div id="categorieChambre" class="hidden">
+<label>Catégorie de chambre</label>
+<select id="typeChambre">
+<option value="">Choisir le type de chambre</option>
+<option>Chambre ordinaire</option>
+<option>Chambre-salon</option>
+<option>Chambre-salon sanitaire</option>
+<option>Chambre-salon sanitaire-cuisine</option>
+<option>Studio</option>
+<option>Entrée personnelle</option>
+<option>Autre catégorie</option>
+</select>
+</div>
+
+<h3>2. Localisation du bien</h3>
+
+<label>Pays</label>
+<select required>
+<option value="Bénin">Bénin</option>
+</select>
+
+<label>Département</label>
+<select id="departement" required>
+<option value="">Choisir le département</option>
+<option>Alibori</option>
+<option>Atacora</option>
+<option>Atlantique</option>
+<option>Borgou</option>
+<option>Collines</option>
+<option>Couffo</option>
+<option>Donga</option>
+<option>Littoral</option>
+<option>Mono</option>
+<option>Ouémé</option>
+<option>Plateau</option>
+<option>Zou</option>
+</select>
+
+<label>Commune</label>
+<input type="text" placeholder="Exemple : Abomey-Calavi" required>
+
+<label>Arrondissement</label>
+<input type="text" placeholder="Exemple : Godomey" required>
+
+<label>Village ou quartier de ville</label>
+<input type="text" placeholder="Exemple : Cococodji" required>
+
+<h3>3. Informations sur le bien</h3>
+
+<label>Prix (FCFA)</label>
+<input type="number" min="0" placeholder="Exemple : 25000" required>
+
+<label>Description du bien</label>
+<textarea placeholder="Décrivez le bien, ses caractéristiques, son état et ses avantages..." required></textarea>
+
+<label>Photos du bien</label>
+<input type="file" accept="image/*" multiple>
+<p class="note">Vous pourrez ajouter plusieurs photos.</p>
+
+<h3>4. Contact de l'annonceur</h3>
+
+<label>Nom de l'annonceur</label>
+<input type="text" placeholder="Votre nom ou nom de l'agence" required>
+
+<label>Numéro WhatsApp</label>
+<input type="tel" placeholder="Exemple : +229..." required>
+
+<button type="submit">Soumettre mon annonce</button>
+<p class="note">Votre annonce sera soumise à vérification avant sa publication.</p>
+</form>
+</main>
+
+<footer>© ImmoConnect - Le logement que vous cherchez.</footer>
+
+<script>
+const typeBien = document.getElementById("typeBien");
+const categorieChambre = document.getElementById("categorieChambre");
+const typeChambre = document.getElementById("typeChambre");
+
+typeBien.addEventListener("change", function(){
+  const afficher = this.value === "Chambre à louer";
+  categorieChambre.classList.toggle("hidden", !afficher);
+  typeChambre.required = afficher;
+});
+
+document.getElementById("annonceForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  alert("Le formulaire de démonstration fonctionne. L'enregistrement des annonces sera ajouté dans une prochaine étape.");
+});
+</script>
+
+</body>
+</html>
