@@ -1,124 +1,105 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ImmoConnect - Trouvez votre logement</title>
+<title>ImmoConnect - Immobilier en Afrique</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f5f7f5;
-  color: #20352c;
-}
-header {
-  background: #164b38;
-  color: white;
-  padding: 20px;
-}
-.logo { font-size: 25px; font-weight: bold; }
-.logo span { color: #e5bd69; }
-header p { margin-bottom: 0; font-size: 13px; }
-.hero {
-  background: #164b38;
-  color: white;
-  padding: 35px 20px;
-  text-align: center;
-}
-.hero h1 { font-size: 29px; }
-.hero p { line-height: 1.6; }
-.search {
-  background: white;
-  padding: 20px;
-  margin: 18px;
-  border-radius: 12px;
-}
-input, select {
-  width: 100%;
-  padding: 13px;
-  margin: 7px 0;
-  border: 1px solid #ddd;
-  border-radius: 7px;
-  background: white;
-}
-button {
-  width: 100%;
-  padding: 14px;
-  background: #d6b45e;
-  border: none;
-  border-radius: 7px;
-  font-weight: bold;
-  color: #183c2d;
-}
-section { padding: 18px; }
-h2 { font-size: 21px; }
-.categories {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.category {
-  background: white;
-  padding: 22px 10px;
-  text-align: center;
-  border-radius: 10px;
-  font-weight: bold;
-}
-.category p { font-size: 27px; margin: 5px; }
-footer {
-  background: #164b38;
-  color: white;
-  padding: 25px;
-  text-align: center;
-  font-size: 13px;
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f7f5;color:#20352c}
+header{background:#164b38;color:white;padding:18px 16px}
+.logo{font-size:27px;font-weight:bold}
+.logo span{color:#e5bd69}
+header p{margin:6px 0 0;font-size:13px}
+.hero{background:#164b38;color:white;text-align:center;padding:40px 18px}
+.hero h1{font-size:27px;margin:0 0 12px}
+.hero p{line-height:1.6}
+.search{background:white;margin:18px;padding:18px;border-radius:12px;box-shadow:0 3px 12px #00000010}
+h2{font-size:21px}
+input,select{width:100%;padding:14px;margin:7px 0;border:1px solid #ddd;border-radius:7px;background:white;font-size:15px}
+button{width:100%;padding:14px;background:#d6b45e;border:0;border-radius:7px;font-weight:bold;color:#183c2d;font-size:15px}
+section{padding:18px}
+.categories{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.category{background:white;padding:18px 8px;text-align:center;border-radius:10px;font-weight:bold;box-shadow:0 2px 8px #00000008}
+.category p{font-size:28px;margin:4px}
+.listings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.property{background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px #00000010}
+.property img{width:100%;height:115px;object-fit:cover}
+.property div{padding:10px}
+.property h3{font-size:15px;margin:3px 0 8px}
+.price{color:#176443;font-weight:bold}
+.small{font-size:12px;color:#666}
+.publish{background:#e9f1ec;padding:22px;text-align:center;border-radius:12px}
+footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:13px}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">Immo<span>Connect</span></div>
-  <p>Votre logement, plus facilement.</p>
+<div class="logo">Immo<span>Connect</span></div>
+<p>Votre logement, plus facilement.</p>
 </header>
 
 <div class="hero">
-  <h1>Trouvez votre prochain logement !</h1>
-  <p>Chambres, maisons, appartements et terrains. Trouvez des biens disponibles près de vous.</p>
+<h1>Trouvez votre prochain logement !</h1>
+<p>Découvrez des chambres, maisons, appartements, terrains et locaux commerciaux partout en Afrique.</p>
 </div>
 
 <div class="search">
-  <h2>Que recherchez-vous ?</h2>
-  <select>
-    <option>Choisir un type de bien</option>
-    <option>Chambre à louer</option>
-    <option>Maison à louer</option>
-    <option>Appartement à louer</option>
-    <option>Terrain à vendre</option>
-    <option>Maison à vendre</option>
-    <option>Boutique à louer</option>
-  </select>
-  <input type="text" placeholder="Pays, ville ou quartier">
-  <button>Rechercher</button>
+<h2>Que recherchez-vous ?</h2>
+<select>
+<option>Choisir un type de bien</option>
+<option>Chambre à louer</option>
+<option>Maison à louer</option>
+<option>Appartement à louer</option>
+<option>Terrain à vendre</option>
+<option>Maison à vendre</option>
+<option>Boutique à louer</option>
+<option>Bureau à louer</option>
+</select>
+<input type="text" placeholder="Pays, ville ou quartier">
+<button>Rechercher</button>
 </div>
 
 <section>
-  <h2>Nos catégories</h2>
-  <div class="categories">
-    <div class="category"><p>🛏️</p>Chambres</div>
-    <div class="category"><p>🏠</p>Maisons</div>
-    <div class="category"><p>🏢</p>Appartements</div>
-    <div class="category"><p>🌳</p>Terrains</div>
-    <div class="category"><p>🏪</p>Boutiques</div>
-    <div class="category"><p>🏬</p>Bureaux</div>
-  </div>
+<h2>Explorer les catégories</h2>
+<div class="categories">
+<div class="category"><p>🛏️</p>Chambres</div>
+<div class="category"><p>🏠</p>Maisons</div>
+<div class="category"><p>🏢</p>Appartements</div>
+<div class="category"><p>🌳</p>Terrains</div>
+<div class="category"><p>🏪</p>Boutiques</div>
+<div class="category"><p>🏬</p>Bureaux</div>
+</div>
+</section>
+
+<section>
+<h2>Annonces immobilières</h2>
+<p class="small">Exemples de présentation — annonces de démonstration.</p>
+<div class="listings">
+<div class="property">
+<img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=500" alt="Appartement">
+<div><h3>Appartement moderne</h3><p class="price">Prix à définir</p><p class="small">📍 Localisation à préciser</p></div>
+</div>
+<div class="property">
+<img src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=500" alt="Maison">
+<div><h3>Maison familiale</h3><p class="price">Prix à définir</p><p class="small">📍 Localisation à préciser</p></div>
+</div>
+</div>
+</section>
+
+<section>
+<div class="publish">
+<h2>Vous avez un bien immobilier ?</h2>
+<p>Propriétaires et agences, préparez-vous à publier vos annonces sur ImmoConnect.</p>
+<button>Publier une annonce bientôt</button>
+</div>
 </section>
 
 <footer>
-  <h2>ImmoConnect</h2>
-  <p>Connecter les propriétaires et ceux qui recherchent un bien immobilier.</p>
-  <p>© 2026 ImmoConnect - Tous droits réservés.</p>
+<h2>ImmoConnect</h2>
+<p>Connecter les propriétaires et ceux qui recherchent un bien immobilier.</p>
+<p>© 2026 ImmoConnect - Tous droits réservés.</p>
 </footer>
 
 </body>
