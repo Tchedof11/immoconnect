@@ -3,29 +3,26 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Publier une annonce - ImmoConnect</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f5f7f5;color:#24352b}
-header{background:#176b3a;color:white;padding:20px;text-align:center}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0}
-main{max-width:650px;margin:25px auto;padding:20px}
-form{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 12px #00000012}
-h2{color:#176b3a;margin-top:0}
-h3{color:#176b3a;margin-top:25px}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f4;color:#26352b}
+header{background:#176b3a;color:white;text-align:center;padding:22px}
+header h1{margin:0}
+main{max-width:650px;margin:25px auto;padding:15px}
+form{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 12px #0001}
+h2,h3{color:#176b3a}
 label{display:block;font-weight:bold;margin:16px 0 7px}
 input,select,textarea{width:100%;padding:13px;border:1px solid #ccd5ce;border-radius:7px;font-size:16px;background:white}
 textarea{min-height:100px}
-button{width:100%;padding:15px;margin-top:25px;background:#176b3a;color:white;border:0;border-radius:8px;font-size:17px;font-weight:bold}
-.note{font-size:13px;color:#68756c;margin-top:6px}
+button{width:100%;padding:15px;margin-top:24px;background:#176b3a;color:white;border:0;border-radius:8px;font-size:17px}
+.note{font-size:13px;color:#68756c}
 .hidden{display:none}
-footer{text-align:center;padding:20px;color:#68756c}
+#etat{padding:10px;background:#eef5ef;border-radius:7px;font-size:14px}
 </style>
 </head>
 <body>
-
 <header>
 <h1>ImmoConnect</h1>
 <p>Publiez votre bien immobilier</p>
@@ -34,27 +31,25 @@ footer{text-align:center;padding:20px;color:#68756c}
 <main>
 <form id="annonceForm">
 <h2>Nouvelle annonce</h2>
-<p>Remplissez les informations de votre bien.</p>
 
 <h3>1. Type de bien</h3>
-
 <label>Que souhaitez-vous proposer ?</label>
 <select id="typeBien" required>
 <option value="">Choisir une catégorie</option>
-<option value="Chambre à louer">Chambre à louer</option>
-<option value="Maison à louer">Maison à louer</option>
-<option value="Appartement à louer">Appartement à louer</option>
-<option value="Maison à vendre">Maison à vendre</option>
-<option value="Terrain à vendre">Terrain à vendre</option>
-<option value="Boutique ou magasin">Boutique ou magasin</option>
-<option value="Bureau">Bureau</option>
-<option value="Autre">Autre bien</option>
+<option>Chambre à louer</option>
+<option>Maison à louer</option>
+<option>Appartement à louer</option>
+<option>Maison à vendre</option>
+<option>Terrain à vendre</option>
+<option>Boutique ou magasin</option>
+<option>Bureau</option>
+<option>Autre</option>
 </select>
 
-<div id="categorieChambre" class="hidden">
+<div id="blocChambre" class="hidden">
 <label>Catégorie de chambre</label>
 <select id="typeChambre">
-<option value="">Choisir le type de chambre</option>
+<option value="">Choisir</option>
 <option>Chambre ordinaire</option>
 <option>Chambre-salon</option>
 <option>Chambre-salon sanitaire</option>
@@ -65,82 +60,161 @@ footer{text-align:center;padding:20px;color:#68756c}
 </select>
 </div>
 
-<h3>2. Localisation du bien</h3>
-
-<label>Pays</label>
-<select required>
-<option value="Bénin">Bénin</option>
-</select>
+<h3>2. Localisation au Bénin</h3>
+<p id="etat">Chargement des localités du Bénin...</p>
 
 <label>Département</label>
 <select id="departement" required>
-<option value="">Choisir le département</option>
-<option>Alibori</option>
-<option>Atacora</option>
-<option>Atlantique</option>
-<option>Borgou</option>
-<option>Collines</option>
-<option>Couffo</option>
-<option>Donga</option>
-<option>Littoral</option>
-<option>Mono</option>
-<option>Ouémé</option>
-<option>Plateau</option>
-<option>Zou</option>
+<option value="">Chargement...</option>
 </select>
 
 <label>Commune</label>
-<input type="text" placeholder="Exemple : Abomey-Calavi" required>
+<select id="commune" required disabled>
+<option value="">Choisir d'abord un département</option>
+</select>
 
 <label>Arrondissement</label>
-<input type="text" placeholder="Exemple : Godomey" required>
+<select id="arrondissement" required disabled>
+<option value="">Choisir d'abord une commune</option>
+</select>
 
 <label>Village ou quartier de ville</label>
-<input type="text" placeholder="Exemple : Cococodji" required>
+<select id="localite" required disabled>
+<option value="">Choisir d'abord un arrondissement</option>
+</select>
 
 <h3>3. Informations sur le bien</h3>
-
-<label>Prix (FCFA)</label>
+<label>Prix en FCFA</label>
 <input type="number" min="0" placeholder="Exemple : 25000" required>
 
 <label>Description du bien</label>
-<textarea placeholder="Décrivez le bien, ses caractéristiques, son état et ses avantages..." required></textarea>
+<textarea placeholder="Décrivez votre bien..." required></textarea>
 
 <label>Photos du bien</label>
 <input type="file" accept="image/*" multiple>
-<p class="note">Vous pourrez ajouter plusieurs photos.</p>
 
 <h3>4. Contact de l'annonceur</h3>
-
 <label>Nom de l'annonceur</label>
-<input type="text" placeholder="Votre nom ou nom de l'agence" required>
+<input type="text" required>
 
 <label>Numéro WhatsApp</label>
-<input type="tel" placeholder="Exemple : +229..." required>
+<input type="tel" placeholder="+229..." required>
 
 <button type="submit">Soumettre mon annonce</button>
-<p class="note">Votre annonce sera soumise à vérification avant sa publication.</p>
+<p class="note">Les annonces seront vérifiées avant leur publication.</p>
 </form>
 </main>
 
-<footer>© ImmoConnect - Le logement que vous cherchez.</footer>
-
 <script>
-const typeBien = document.getElementById("typeBien");
-const categorieChambre = document.getElementById("categorieChambre");
-const typeChambre = document.getElementById("typeChambre");
+const fichier = "./localites-et-chefs-lieux-de-village-geojson.geojson.json";
 
-typeBien.addEventListener("change", function(){
+const departement = document.getElementById("departement");
+const commune = document.getElementById("commune");
+const arrondissement = document.getElementById("arrondissement");
+const localite = document.getElementById("localite");
+const etat = document.getElementById("etat");
+
+let donnees = [];
+
+function normaliser(texte) {
+  return String(texte || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function trouverCle(objet, mots) {
+  return Object.keys(objet).find(cle =>
+    mots.some(mot => normaliser(cle).includes(mot))
+  );
+}
+
+function remplir(select, valeurs, message) {
+  select.innerHTML = "";
+  select.add(new Option(message, ""));
+  [...new Set(valeurs.filter(v => v))].sort((a,b) =>
+    a.localeCompare(b, "fr")
+  ).forEach(v => select.add(new Option(v, v)));
+  select.disabled = valeurs.length === 0;
+}
+
+function viderApresDepartement() {
+  remplir(commune, [], "Choisir d'abord un département");
+  remplir(arrondissement, [], "Choisir d'abord une commune");
+  remplir(localite, [], "Choisir d'abord un arrondissement");
+}
+
+async function chargerLocalites() {
+  try {
+    const reponse = await fetch(fichier);
+    if (!reponse.ok) throw new Error("Fichier introuvable");
+
+    const geojson = await reponse.json();
+    const lignes = geojson.features || geojson;
+
+    donnees = lignes.map(element => {
+      const p = element.properties || element;
+      const cles = Object.keys(p);
+
+      const cleDep = trouverCle(p, ["depart"]);
+      const cleCom = trouverCle(p, ["commune"]);
+      const cleArr = trouverCle(p, ["arrond"]);
+      const cleLoc = trouverCle(p, ["village", "localite", "quartier"]);
+
+      return {
+        dep: cleDep ? String(p[cleDep] || "").trim() : "",
+        com: cleCom ? String(p[cleCom] || "").trim() : "",
+        arr: cleArr ? String(p[cleArr] || "").trim() : "",
+        loc: cleLoc ? String(p[cleLoc] || "").trim() : ""
+      };
+    }).filter(x => x.dep && x.com && x.arr && x.loc);
+
+    if (!donnees.length) {
+      throw new Error("Les colonnes géographiques n'ont pas été reconnues");
+    }
+
+    remplir(departement, donnees.map(x => x.dep), "Choisir un département");
+    etat.textContent = "Localités chargées avec succès.";
+  } catch (erreur) {
+    etat.textContent = "Impossible de charger les localités. Vérifiez le fichier GeoJSON.";
+    console.error(erreur);
+  }
+}
+
+departement.addEventListener("change", () => {
+  const dep = departement.value;
+  remplir(commune, donnees.filter(x => x.dep === dep).map(x => x.com), "Choisir une commune");
+  remplir(arrondissement, [], "Choisir d'abord une commune");
+  remplir(localite, [], "Choisir d'abord un arrondissement");
+});
+
+commune.addEventListener("change", () => {
+  const dep = departement.value;
+  const com = commune.value;
+  remplir(arrondissement, donnees.filter(x => x.dep === dep && x.com === com).map(x => x.arr), "Choisir un arrondissement");
+  remplir(localite, [], "Choisir d'abord un arrondissement");
+});
+
+arrondissement.addEventListener("change", () => {
+  const dep = departement.value;
+  const com = commune.value;
+  const arr = arrondissement.value;
+  remplir(localite, donnees.filter(x => x.dep === dep && x.com === com && x.arr === arr).map(x => x.loc), "Choisir un village ou quartier");
+});
+
+document.getElementById("typeBien").addEventListener("change", function() {
   const afficher = this.value === "Chambre à louer";
-  categorieChambre.classList.toggle("hidden", !afficher);
-  typeChambre.required = afficher;
+  document.getElementById("blocChambre").classList.toggle("hidden", !afficher);
+  document.getElementById("typeChambre").required = afficher;
 });
 
-document.getElementById("annonceForm").addEventListener("submit", function(e){
+document.getElementById("annonceForm").addEventListener("submit", function(e) {
   e.preventDefault();
-  alert("Le formulaire de démonstration fonctionne. L'enregistrement des annonces sera ajouté dans une prochaine étape.");
+  alert("Le formulaire fonctionne en démonstration. L'enregistrement réel des annonces sera ajouté ensuite.");
 });
-</script>
 
+chargerLocalites();
+</script>
 </body>
 </html>
