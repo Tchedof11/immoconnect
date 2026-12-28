@@ -24,7 +24,28 @@ section{padding:13px 16px}
 #annonces>h2{margin-bottom:18px}
 #listeAnnonces{display:grid;grid-template-columns:1fr;gap:18px}
 .annonce{background:white;border:1px solid #e5ebe6;border-radius:15px;overflow:hidden;box-shadow:0 4px 15px #0000000b}
-.photo-principale{width:100%;height:230px;object-fit:cover;display:block;background:#edf1ed}
+
+/* GALERIE PHOTOS */
+.galerie{background:#edf1ed;position:relative}
+.photo-principale{width:100%;height:250px;object-fit:cover;display:block;cursor:pointer}
+.galerie-compteur{position:absolute;right:12px;top:12px;background:#000000a8;color:white;padding:7px 11px;border-radius:20px;font-size:12px}
+.galerie-miniatures{display:flex;gap:8px;padding:10px;overflow-x:auto;background:white}
+.miniature{width:68px;height:58px;min-width:68px;padding:0;border:2px solid transparent;border-radius:7px;overflow:hidden;background:#edf1ed}
+.miniature img{width:100%;height:100%;object-fit:cover;display:block}
+.miniature.active{border-color:#087a43}
+.photo-absente{height:250px;display:flex;align-items:center;justify-content:center;color:#829087;background:#edf1ed}
+
+/* PHOTO AGRANDIE */
+.modal-photo{display:none;position:fixed;z-index:9999;inset:0;background:#000000ed;align-items:center;justify-content:center;padding:15px}
+.modal-photo.ouverte{display:flex}
+.modal-contenu{width:100%;max-width:900px;position:relative;display:flex;align-items:center;justify-content:center}
+.modal-image{max-width:100%;max-height:78vh;object-fit:contain;border-radius:8px}
+.modal-fermer{position:absolute;right:0;top:-48px;width:43px;height:43px;padding:0;background:white;color:#164b38;font-size:26px;border-radius:50%}
+.modal-navigation{position:absolute;top:50%;transform:translateY(-50%);width:43px;height:50px;padding:0;background:#ffffffdd;color:#164b38;font-size:25px;border-radius:8px}
+.modal-precedent{left:8px}
+.modal-suivant{right:8px}
+.modal-compteur{position:absolute;bottom:-38px;left:0;right:0;text-align:center;color:white;font-size:13px}
+
 .contenu-annonce{padding:17px}
 .entete-annonce{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .entete-annonce h3{font-size:19px;margin:0;color:#164b38;line-height:1.4}
@@ -51,6 +72,7 @@ section{padding:13px 16px}
 .publish button{margin-top:10px}
 footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:13px;margin-top:20px}
 #resultat{font-size:13px;color:#087a43;font-weight:bold}
+
 @media(min-width:700px){
 #listeAnnonces{grid-template-columns:repeat(2,minmax(0,1fr))}
 .photo-principale{height:250px}
@@ -146,6 +168,17 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <p>© 2026 ImmoConnect - Tous droits réservés.</p>
 </footer>
 
+<!-- FENETRE POUR AGRANDIR LES PHOTOS -->
+<div class="modal-photo" id="modalPhoto" onclick="fermerSiFond(event)">
+  <div class="modal-contenu">
+    <button class="modal-fermer" onclick="fermerGalerie()" aria-label="Fermer">×</button>
+    <button class="modal-navigation modal-precedent" onclick="photoPrecedente()" aria-label="Photo précédente">‹</button>
+    <img class="modal-image" id="imageAgrandie" src="" alt="Photo agrandie du bien immobilier">
+    <button class="modal-navigation modal-suivant" onclick="photoSuivante()" aria-label="Photo suivante">›</button>
+    <div class="modal-compteur" id="compteurModal"></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -154,6 +187,9 @@ const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 
 let toutesLesAnnonces = [];
 let supabaseClient = null;
+
+let photosModal = [];
+let indexPhotoModal = 0;
 
 function securiser(texte) {
   return String(texte ?? "").replace(/[&<>"']/g, c => ({
@@ -234,6 +270,114 @@ function analyserDescription(texte) {
   };
 }
 
+// Récupère les photos valides d'une annonce.
+function recupererPhotos(annonce) {
+  let photos = annonce.photos || [];
+
+  if (typeof photos === "string") {
+    try {
+      photos = JSON.parse(photos);
+    } catch(e) {
+      photos = [photos];
+    }
+  }
+
+  if (!Array.isArray(photos)) {
+    photos = [];
+  }
+
+  return photos.filter(p =>
+    typeof p === "string" && /^https?:\/\//i.test(p)
+  );
+}
+
+// Change la grande photo dans une annonce.
+function changerPhoto(bouton, index) {
+  const galerie = bouton.closest(".galerie");
+  if (!galerie) return;
+
+  const photos = JSON.parse(galerie.dataset.photos || "[]");
+  if (!photos[index]) return;
+
+  const image = galerie.querySelector(".photo-principale");
+  image.src = photos[index];
+  image.dataset.index = index;
+
+  galerie.querySelectorAll(".miniature").forEach((miniature, i) => {
+    miniature.classList.toggle("active", i === index);
+  });
+}
+
+// Ouvre la photo en grand.
+function ouvrirGalerie(image) {
+  const galerie = image.closest(".galerie");
+  if (!galerie) return;
+
+  photosModal = JSON.parse(galerie.dataset.photos || "[]");
+  indexPhotoModal = Number(image.dataset.index || 0);
+
+  if (!photosModal.length) return;
+
+  actualiserPhotoModal();
+  document.getElementById("modalPhoto").classList.add("ouverte");
+  document.body.style.overflow = "hidden";
+}
+
+// Met à jour la photo agrandie.
+function actualiserPhotoModal() {
+  const image = document.getElementById("imageAgrandie");
+  image.src = photosModal[indexPhotoModal];
+
+  document.getElementById("compteurModal").textContent =
+    (indexPhotoModal + 1) + " / " + photosModal.length;
+
+  const plusieurs = photosModal.length > 1;
+
+  document.querySelector(".modal-precedent").style.display =
+    plusieurs ? "block" : "none";
+
+  document.querySelector(".modal-suivant").style.display =
+    plusieurs ? "block" : "none";
+}
+
+function photoSuivante() {
+  if (!photosModal.length) return;
+
+  indexPhotoModal = (indexPhotoModal + 1) % photosModal.length;
+  actualiserPhotoModal();
+}
+
+function photoPrecedente() {
+  if (!photosModal.length) return;
+
+  indexPhotoModal =
+    (indexPhotoModal - 1 + photosModal.length) % photosModal.length;
+
+  actualiserPhotoModal();
+}
+
+function fermerGalerie() {
+  document.getElementById("modalPhoto").classList.remove("ouverte");
+  document.body.style.overflow = "";
+}
+
+function fermerSiFond(event) {
+  if (event.target.id === "modalPhoto") {
+    fermerGalerie();
+  }
+}
+
+// Navigation avec les touches du téléphone ou du clavier.
+document.addEventListener("keydown", function(event) {
+  const modal = document.getElementById("modalPhoto");
+
+  if (!modal.classList.contains("ouverte")) return;
+
+  if (event.key === "Escape") fermerGalerie();
+  if (event.key === "ArrowRight") photoSuivante();
+  if (event.key === "ArrowLeft") photoPrecedente();
+});
+
 function afficherAnnonces(annonces) {
   const liste = document.getElementById("listeAnnonces");
 
@@ -243,18 +387,7 @@ function afficherAnnonces(annonces) {
   }
 
   liste.innerHTML = annonces.map(a => {
-    let photos = a.photos || [];
-
-    if (typeof photos === "string") {
-      try { photos = JSON.parse(photos); }
-      catch(e) { photos = [photos]; }
-    }
-
-    if (!Array.isArray(photos)) photos = [];
-
-    const photo = photos.find(p =>
-      typeof p === "string" && /^https?:\/\//i.test(p)
-    );
+    const photos = recupererPhotos(a);
 
     const telephone = String(a.whatsapp || "").replace(/\D/g, "");
 
@@ -266,6 +399,49 @@ function afficherAnnonces(annonces) {
     ].filter(Boolean).join(" → ");
 
     const resultatDescription = analyserDescription(a.description);
+
+    // Galerie de photos de l'annonce.
+    const galerieHTML = photos.length
+      ? `
+        <div class="galerie" data-photos="${securiser(JSON.stringify(photos))}">
+          <img
+            class="photo-principale"
+            src="${securiser(photos[0])}"
+            alt="Photo du bien immobilier"
+            loading="lazy"
+            data-index="0"
+            onclick="ouvrirGalerie(this)"
+          >
+
+          ${photos.length > 1
+            ? `<div class="galerie-compteur">📷 ${photos.length} photos</div>`
+            : ""
+          }
+
+          ${photos.length > 1
+            ? `
+              <div class="galerie-miniatures">
+                ${photos.map((p, index) => `
+                  <button
+                    type="button"
+                    class="miniature ${index === 0 ? "active" : ""}"
+                    onclick="changerPhoto(this, ${index})"
+                    aria-label="Afficher la photo ${index + 1}"
+                  >
+                    <img src="${securiser(p)}" alt="Miniature ${index + 1}" loading="lazy">
+                  </button>
+                `).join("")}
+              </div>
+            `
+            : ""
+          }
+        </div>
+      `
+      : `
+        <div class="photo-absente">
+          Photo non disponible
+        </div>
+      `;
 
     const blocCaracteristiques = resultatDescription.caracteristiques.length
       ? `
@@ -285,10 +461,8 @@ function afficherAnnonces(annonces) {
 
     return `
       <article class="annonce">
-        ${photo
-          ? `<img class="photo-principale" src="${securiser(photo)}" alt="Photo du bien immobilier" loading="lazy">`
-          : `<div class="photo-principale" style="display:flex;align-items:center;justify-content:center;color:#829087">Photo non disponible</div>`
-        }
+
+        ${galerieHTML}
 
         <div class="contenu-annonce">
           <div class="entete-annonce">
