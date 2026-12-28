@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ImmoConnect - Immobilier en Afrique</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f5f7f5;color:#20352c}
@@ -28,8 +29,12 @@ section{padding:12px 17px}
 .publish{background:#164b38;color:white;padding:22px;text-align:center;border-radius:10px;margin:15px 0}
 .publish button{margin-top:10px}
 footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:13px;margin-top:20px}
+.annonce{background:white;padding:15px;margin:12px 0;border-radius:10px;box-shadow:0 2px 8px #00000012}
+.annonce img{width:100%;max-height:220px;object-fit:cover;border-radius:8px}
+.contact{display:block;text-align:center;background:#164b38;color:white;padding:12px;border-radius:7px;text-decoration:none;margin-top:12px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -44,6 +49,7 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 
 <div class="search">
 <h2>Que recherchez-vous ?</h2>
+
 <select id="type">
 <option value="">Choisir un type de bien</option>
 <option>Chambre à louer</option>
@@ -55,6 +61,7 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <option>Boutique à louer</option>
 <option>Bureau à louer</option>
 </select>
+
 <select id="departement">
 <option value="">Choisir un département</option>
 <option>Alibori</option>
@@ -70,10 +77,18 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <option>Plateau</option>
 <option>Zou</option>
 </select>
+
 <input id="lieu" type="text" placeholder="Commune, arrondissement ou quartier">
+
 <button onclick="rechercher()">Rechercher</button>
 <p id="resultat"></p>
 </div>
+
+<!-- ANNONCES : cette rubrique existe maintenant directement dans la page -->
+<section id="annonces">
+<h2>Les biens disponibles</h2>
+<div id="listeAnnonces">Chargement des annonces...</div>
+</section>
 
 <section>
 <h2>Nos catégories</h2>
@@ -91,8 +106,9 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <div class="publish">
 <h2>Vous avez un bien immobilier ?</h2>
 <p>Propriétaires et agences, préparez-vous à publier vos annonces sur ImmoConnect.</p>
-<button onclick="alert('La publication des annonces sera bientôt disponible.')">Publier une annonce</button>
+<button onclick="location.href='annonce.html'">Publier une annonce</button>
 </div>
+
 <div class="info">
 <h2>Bienvenue sur ImmoConnect</h2>
 <p>Notre objectif est de faciliter la rencontre entre les propriétaires et les personnes qui recherchent un logement ou un bien immobilier.</p>
@@ -107,48 +123,26 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
 let toutesLesAnnonces = [];
-
-document.querySelector(".search").insertAdjacentHTML(
-  "afterend",
-  '<section id="annonces"><h2>Les biens disponibles</h2><div id="listeAnnonces">Chargement des annonces...</div></section>'
-);
+let supabaseClient = null;
 
 function securiser(texte) {
   return String(texte ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[c]);
 }
 
-function rechercher() {
-  const type = document.getElementById("type").value.toLowerCase();
-  const dep = document.getElementById("departement").value.toLowerCase();
-  const lieu = document.getElementById("lieu").value.toLowerCase().trim();
-
-  const resultats = toutesLesAnnonces.filter(a => {
-    const typeOK = !type || String(a.type_bien || "").toLowerCase().includes(type);
-    const depOK = !dep || String(a.departement || "").toLowerCase() === dep;
-    const lieuTexte = [
-      a.commune, a.arrondissement, a.localite
-    ].join(" ").toLowerCase();
-    const lieuOK = !lieu || lieuTexte.includes(lieu);
-
-    return typeOK && depOK && lieuOK;
-  });
-
-  afficherAnnonces(resultats);
-  document.getElementById("resultat").textContent =
-    resultats.length + " annonce(s) trouvée(s).";
+function normaliser(texte) {
+  return String(texte ?? "").toLowerCase().trim();
 }
 
 function afficherAnnonces(annonces) {
@@ -161,46 +155,98 @@ function afficherAnnonces(annonces) {
 
   liste.innerHTML = annonces.map(a => {
     let photos = a.photos || [];
+
     if (typeof photos === "string") {
       try { photos = JSON.parse(photos); }
       catch(e) { photos = []; }
     }
+
     if (!Array.isArray(photos)) photos = [];
 
     const photo = photos.find(p =>
-      typeof p === "string" && p.startsWith("http")
+      typeof p === "string" && /^https?:\/\//i.test(p)
     );
 
     const telephone = String(a.whatsapp || "").replace(/\D/g, "");
 
+    const localisation = [
+      a.departement,
+      a.commune,
+      a.arrondissement,
+      a.localite
+    ].filter(Boolean).join(" - ");
+
     return `
-      <div style="background:white;padding:15px;margin:12px 0;border-radius:10px;box-shadow:0 2px 8px #00000012">
-        ${photo ? `<img src="${securiser(photo)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px">` : ""}
+      <div class="annonce">
+        ${photo ? `<img src="${securiser(photo)}" alt="Photo du bien">` : ""}
         <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
         <p><strong>Prix :</strong> ${securiser(a.prix || "À préciser")} FCFA</p>
         <p>${securiser(a.description || "")}</p>
-        <p><strong>Localisation :</strong> ${securiser([a.departement,a.commune,a.arrondissement,a.localite].filter(Boolean).join(" - "))}</p>
+        <p><strong>Localisation :</strong> ${securiser(localisation || "Non précisée")}</p>
         <p><strong>Annonceur :</strong> ${securiser(a.nom_annonceur || "")}</p>
-        ${telephone ? `<a href="https://wa.me/${telephone}" target="_blank" style="display:block;text-align:center;background:#164b38;color:white;padding:12px;border-radius:7px;text-decoration:none">Contacter sur WhatsApp</a>` : ""}
+        ${telephone ? `<a class="contact" href="https://wa.me/${telephone}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>` : ""}
       </div>
     `;
   }).join("");
 }
 
-async function chargerAnnonces() {
-  const { data, error } = await supabase
-    .from("annonces")
-    .select("*");
+function rechercher() {
+  const type = normaliser(document.getElementById("type").value);
+  const dep = normaliser(document.getElementById("departement").value);
+  const lieu = normaliser(document.getElementById("lieu").value);
 
-  if (error) {
-    document.getElementById("listeAnnonces").textContent =
-      "Impossible de charger les annonces. Réessayez plus tard.";
-    console.error(error);
+  const resultats = toutesLesAnnonces.filter(a => {
+    const typeOK = !type || normaliser(a.type_bien).includes(type);
+    const depOK = !dep || normaliser(a.departement) === dep;
+
+    const lieuTexte = [
+      a.commune,
+      a.arrondissement,
+      a.localite
+    ].map(normaliser).join(" ");
+
+    const lieuOK = !lieu || lieuTexte.includes(lieu);
+
+    return typeOK && depOK && lieuOK;
+  });
+
+  afficherAnnonces(resultats);
+
+  document.getElementById("resultat").textContent =
+    resultats.length + " annonce(s) trouvée(s).";
+}
+
+async function chargerAnnonces() {
+  const liste = document.getElementById("listeAnnonces");
+
+  if (!window.supabase) {
+    liste.textContent = "Connexion au service des annonces indisponible. Réessayez plus tard.";
     return;
   }
 
-  toutesLesAnnonces = data || [];
-  afficherAnnonces(toutesLesAnnonces);
+  try {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const { data, error } = await supabaseClient
+      .from("annonces")
+      .select("*");
+
+    if (error) {
+      console.error("Erreur Supabase :", error);
+      liste.textContent = "Impossible de charger les annonces. Vérification de la connexion nécessaire.";
+      return;
+    }
+
+    toutesLesAnnonces = data || [];
+    afficherAnnonces(toutesLesAnnonces);
+
+  } catch (erreur) {
+    console.error(erreur);
+    liste.textContent = "Une erreur est survenue pendant le chargement des annonces.";
+  }
 }
 
 chargerAnnonces();
