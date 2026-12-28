@@ -8,23 +8,19 @@
 
 <style>
 * { box-sizing: border-box; }
-
 body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #f4f7f4;
   color: #222;
 }
-
 header {
   background: #087a43;
   color: white;
   padding: 22px 15px;
   text-align: center;
 }
-
 header h1 { margin: 0; font-size: 27px; }
-
 main {
   max-width: 750px;
   margin: 25px auto;
@@ -33,15 +29,12 @@ main {
   border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0,0,0,.08);
 }
-
 h2 { color: #087a43; }
-
 label {
   display: block;
   margin-top: 16px;
   font-weight: bold;
 }
-
 input, select, textarea {
   width: 100%;
   padding: 12px;
@@ -51,12 +44,7 @@ input, select, textarea {
   font-size: 16px;
   background: white;
 }
-
-textarea {
-  min-height: 110px;
-  resize: vertical;
-}
-
+textarea { min-height: 110px; resize: vertical; }
 button {
   width: 100%;
   margin-top: 22px;
@@ -67,8 +55,9 @@ button {
   color: white;
   font-size: 17px;
   font-weight: bold;
+  cursor: pointer;
 }
-
+button:disabled { opacity: .6; cursor: wait; }
 #caracteristiques {
   margin-top: 20px;
   padding: 15px;
@@ -76,7 +65,6 @@ button {
   border-radius: 8px;
   background: #f8fcf8;
 }
-
 .info {
   background: #fff8e6;
   padding: 12px;
@@ -84,7 +72,15 @@ button {
   margin-top: 15px;
   font-size: 14px;
 }
-
+#message {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 7px;
+  display: none;
+  overflow-wrap: anywhere;
+}
+#message.succes { display:block; background:#e4f7e9; color:#126b32; }
+#message.erreur { display:block; background:#ffe8e8; color:#a00000; }
 footer {
   text-align: center;
   padding: 20px;
@@ -155,6 +151,7 @@ footer {
 
     <label for="photos">Photos du bien</label>
     <input type="file" id="photos" accept="image/*" multiple>
+    <p class="info">L'enregistrement des photos sera activé dans une prochaine étape. Pour le moment, seules les informations textuelles sont enregistrées.</p>
 
     <h2>Informations du propriétaire ou annonceur</h2>
 
@@ -168,7 +165,8 @@ footer {
       Vérifiez bien les informations avant de soumettre votre annonce.
     </div>
 
-    <button type="submit">Soumettre mon annonce</button>
+    <button type="submit" id="boutonEnvoi">Soumettre mon annonce</button>
+    <div id="message" role="status"></div>
 
   </form>
 </main>
@@ -177,7 +175,21 @@ footer {
   ImmoConnect - Le logement que vous cherchez, sans vous déplacer inutilement.
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+/* CONNEXION SUPABASE */
+
+const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+/* CARACTERISTIQUES DES BIENS */
+
 const typeBien = document.getElementById("typeBien");
 const caracteristiques = document.getElementById("caracteristiques");
 
@@ -324,9 +336,7 @@ function afficherCaracteristiques() {
 }
 
 typeBien.addEventListener("change", afficherCaracteristiques);
-typeBien.addEventListener("input", afficherCaracteristiques);
 afficherCaracteristiques();
-
 
 /* CHARGEMENT DES LOCALITES DU BENIN */
 
@@ -381,7 +391,9 @@ function valeurLocalite(feature) {
 }
 
 function valeursUniques(liste) {
-  return [...new Set(liste.filter(v => v !== "" && v !== null && v !== undefined).map(v => String(v)))].sort((a,b) => a.localeCompare(b, "fr"));
+  return [...new Set(
+    liste.filter(v => v !== "" && v !== null && v !== undefined).map(v => String(v))
+  )].sort((a,b) => a.localeCompare(b, "fr"));
 }
 
 function remplir(select, valeurs, texte) {
@@ -392,15 +404,6 @@ function remplir(select, valeurs, texte) {
     option.textContent = v;
     select.appendChild(option);
   });
-}
-
-function viderEnfants() {
-  remplir(commune, [], "Choisir d'abord un département");
-  remplir(arrondissement, [], "Choisir d'abord une commune");
-  remplir(localite, [], "Choisir d'abord un arrondissement");
-  commune.disabled = true;
-  arrondissement.disabled = true;
-  localite.disabled = true;
 }
 
 fetch(fichier)
@@ -421,8 +424,10 @@ fetch(fichier)
 departement.addEventListener("change", () => {
   const dep = departement.value;
   const liste = donnees.filter(f => valeurDepartement(f) === dep);
+
   remplir(commune, valeursUniques(liste.map(valeurCommune)), "-- Choisir une commune --");
   commune.disabled = false;
+
   remplir(arrondissement, [], "Choisir d'abord une commune");
   remplir(localite, [], "Choisir d'abord un arrondissement");
   arrondissement.disabled = true;
@@ -432,11 +437,14 @@ departement.addEventListener("change", () => {
 commune.addEventListener("change", () => {
   const dep = departement.value;
   const com = commune.value;
+
   const liste = donnees.filter(f =>
     valeurDepartement(f) === dep && valeurCommune(f) === com
   );
+
   remplir(arrondissement, valeursUniques(liste.map(valeurArrondissement)), "-- Choisir un arrondissement --");
   arrondissement.disabled = false;
+
   remplir(localite, [], "Choisir d'abord un arrondissement");
   localite.disabled = true;
 });
@@ -445,21 +453,111 @@ arrondissement.addEventListener("change", () => {
   const dep = departement.value;
   const com = commune.value;
   const arr = arrondissement.value;
+
   const liste = donnees.filter(f =>
     valeurDepartement(f) === dep &&
     valeurCommune(f) === com &&
     valeurArrondissement(f) === arr
   );
+
   remplir(localite, valeursUniques(liste.map(valeurLocalite)), "-- Choisir un village ou quartier --");
   localite.disabled = false;
 });
 
+/* ENREGISTREMENT REEL DANS SUPABASE */
 
-/* SOUMISSION DE DEMONSTRATION */
+const formAnnonce = document.getElementById("formAnnonce");
+const boutonEnvoi = document.getElementById("boutonEnvoi");
+const message = document.getElementById("message");
 
-document.getElementById("formAnnonce").addEventListener("submit", function(e) {
+function afficherMessage(texte, type) {
+  message.textContent = texte;
+  message.className = type;
+}
+
+formAnnonce.addEventListener("submit", async function(e) {
   e.preventDefault();
-  alert("Merci ! Votre formulaire fonctionne. La publication réelle des annonces sera activée après la mise en place de la base de données.");
+
+  if (!window.supabase) {
+    afficherMessage("La connexion Supabase n'a pas pu être chargée. Vérifiez votre connexion Internet.", "erreur");
+    return;
+  }
+
+  if (!departement.value || !commune.value ||
+      !arrondissement.value || !localite.value) {
+    afficherMessage("Veuillez compléter toute la localisation du bien.", "erreur");
+    return;
+  }
+
+  const champsCaracteristiques = caracteristiques.querySelectorAll("input, select, textarea");
+  const details = [];
+
+  champsCaracteristiques.forEach(champ => {
+    const label = champ.previousElementSibling;
+    const nomChamp = label && label.tagName === "LABEL"
+      ? label.textContent.trim()
+      : "Caractéristique";
+
+    if (champ.value) {
+      details.push(nomChamp + " : " + champ.value);
+    }
+  });
+
+  const descriptionComplete = document.getElementById("description").value.trim()
+    + (details.length ? "\n\nCaractéristiques :\n" + details.join("\n") : "");
+
+  const annonce = {
+    type_bien: typeBien.value,
+    prix: Number(document.getElementById("prix").value),
+    description: descriptionComplete,
+    departement: departement.value,
+    commune: commune.value,
+    arrondissement: arrondissement.value,
+    localite: localite.value,
+    photos: null,
+    nom_annonceur: document.getElementById("nom").value.trim(),
+    whatsapp: document.getElementById("whatsapp").value.trim()
+  };
+
+  boutonEnvoi.disabled = true;
+  boutonEnvoi.textContent = "Enregistrement en cours...";
+  message.className = "";
+  message.style.display = "none";
+
+  try {
+    const { data, error } = await client
+      .from("annonces")
+      .insert([annonce])
+      .select();
+
+    if (error) throw error;
+
+    afficherMessage(
+      "Félicitations ! Votre annonce a été enregistrée dans ImmoConnect. Elle devra être vérifiée avant sa mise en ligne.",
+      "succes"
+    );
+
+    formAnnonce.reset();
+    afficherCaracteristiques();
+
+    remplir(commune, [], "Choisir d'abord un département");
+    remplir(arrondissement, [], "Choisir d'abord une commune");
+    remplir(localite, [], "Choisir d'abord un arrondissement");
+
+    commune.disabled = true;
+    arrondissement.disabled = true;
+    localite.disabled = true;
+
+  } catch (erreur) {
+    console.error("Erreur Supabase :", erreur);
+    afficherMessage(
+      "Impossible d'enregistrer l'annonce : " + (erreur.message || "Erreur inconnue") + ". Vérifiez la configuration Supabase.",
+      "erreur"
+    );
+  } finally {
+    boutonEnvoi.disabled = false;
+    boutonEnvoi.textContent = "Soumettre mon annonce";
+  }
 });
 </script>
 
