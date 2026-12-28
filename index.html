@@ -31,10 +31,14 @@ section{padding:13px 16px}
 .prix{font-size:21px;font-weight:bold;color:#087a43;margin:13px 0 17px}
 .prix small{font-size:12px;font-weight:normal;color:#6b786f}
 .bloc-info{background:#f7f9f7;border:1px solid #edf1ed;border-radius:10px;padding:13px;margin-top:12px}
-.bloc-info h4{font-size:14px;color:#164b38;margin:0 0 9px}
-.bloc-info p{font-size:13px;line-height:1.7;margin:0;color:#46564b;white-space:pre-line;overflow-wrap:anywhere}
+.bloc-info h4{font-size:14px;color:#164b38;margin:0 0 10px}
+.description-texte{font-size:13px;line-height:1.7;margin:0;color:#46564b;white-space:pre-line;overflow-wrap:anywhere}
+.caracteristiques{display:flex;flex-direction:column;gap:9px}
+.caracteristique{font-size:13px;line-height:1.6;color:#46564b;overflow-wrap:anywhere}
+.caracteristique strong{color:#20352c;font-weight:700}
 .localisation{display:flex;gap:8px;align-items:flex-start}
 .localisation span{font-size:19px}
+.localisation p{font-size:13px;line-height:1.7;margin:0;color:#46564b}
 .annonceur{font-size:13px;color:#526257;margin-top:14px}
 .contact{display:block;text-align:center;background:#087a43;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:16px;font-weight:bold}
 .contact:active{background:#164b38}
@@ -165,12 +169,69 @@ function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
 }
 
-function formaterDescription(texte) {
-  return String(texte ?? "")
-    .replace(/_/g, " ")
-    .replace(/\s*:\s*/g, " : ")
-    .replace(/\s+(?=sanitaire\s*:|douche\s*:|equipements?\s*:|catégorie\s*:|categorie\s*:)/gi, "\n")
-    .trim();
+// Reconnaît les caractéristiques enregistrées dans la description.
+function analyserDescription(texte) {
+  let lignes = String(texte ?? "")
+    .replace(/\r/g, "")
+    .split(/\n+/)
+    .map(l => l.trim())
+    .filter(Boolean);
+
+  let description = [];
+  let caracteristiques = [];
+  let dansCaracteristiques = false;
+
+  const nettoyerTitre = titre => titre
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+
+  lignes.forEach(ligne => {
+    const ligneNettoyee = ligne.replace(/^[-•]\s*/, "");
+
+    if (/^caractéristiques?\s+du\s+bien\s*:?\s*$/i.test(ligneNettoyee)) {
+      dansCaracteristiques = true;
+      return;
+    }
+
+    const correspondance = ligneNettoyee.match(/^([^:]+?)\s*:\s*(.*)$/);
+
+    if (correspondance && dansCaracteristiques) {
+      const titre = nettoyerTitre(correspondance[1]);
+      const valeur = correspondance[2].trim();
+
+      if (titre && valeur) {
+        caracteristiques.push({ titre, valeur });
+      }
+      return;
+    }
+
+    if (correspondance && !dansCaracteristiques &&
+        /^(catégorie chambre|categorie chambre|sanitaire|douche|équipements?|equipements?|cuisine|superficie|nombre de chambres|nombre de pièces|nombre de pieces|titre foncier|viabilisation)$/i.test(correspondance[1].trim())) {
+      dansCaracteristiques = true;
+      caracteristiques.push({
+        titre: nettoyerTitre(correspondance[1]),
+        valeur: correspondance[2].trim()
+      });
+      return;
+    }
+
+    if (dansCaracteristiques && !correspondance) {
+      caracteristiques.push({
+        titre: "Autres informations",
+        valeur: ligneNettoyee
+      });
+      return;
+    }
+
+    description.push(ligneNettoyee);
+  });
+
+  return {
+    description: description.join("\n"),
+    caracteristiques
+  };
 }
 
 function afficherAnnonces(annonces) {
@@ -204,7 +265,23 @@ function afficherAnnonces(annonces) {
       a.localite
     ].filter(Boolean).join(" → ");
 
-    const description = formaterDescription(a.description);
+    const resultatDescription = analyserDescription(a.description);
+
+    const blocCaracteristiques = resultatDescription.caracteristiques.length
+      ? `
+        <div class="bloc-info">
+          <h4>🏡 Caractéristiques du bien</h4>
+          <div class="caracteristiques">
+            ${resultatDescription.caracteristiques.map(c => `
+              <div class="caracteristique">
+                <strong>${securiser(c.titre)} :</strong>
+                ${securiser(c.valeur)}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `
+      : "";
 
     return `
       <article class="annonce">
@@ -223,12 +300,14 @@ function afficherAnnonces(annonces) {
             <small>${String(a.type_bien || "").toLowerCase().includes("louer") ? "/ mois" : ""}</small>
           </div>
 
-          ${description ? `
+          ${resultatDescription.description ? `
             <div class="bloc-info">
-              <h4>📝 Description et caractéristiques</h4>
-              <p>${securiser(description)}</p>
+              <h4>📝 Description</h4>
+              <p class="description-texte">${securiser(resultatDescription.description)}</p>
             </div>
           ` : ""}
+
+          ${blocCaracteristiques}
 
           <div class="bloc-info">
             <h4>📍 Localisation</h4>
