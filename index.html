@@ -106,17 +106,104 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <p>© 2026 ImmoConnect - Tous droits réservés.</p>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-function rechercher(){
-const type=document.getElementById('type').value;
-const dep=document.getElementById('departement').value;
-const lieu=document.getElementById('lieu').value;
-if(!type && !dep && !lieu){
-document.getElementById('resultat').textContent="Choisissez au moins un critère de recherche.";
-}else{
-document.getElementById('resultat').textContent="La recherche des annonces sera disponible lorsque la base des annonces sera activée.";
+const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let toutesLesAnnonces = [];
+
+document.querySelector(".search").insertAdjacentHTML(
+  "afterend",
+  '<section id="annonces"><h2>Les biens disponibles</h2><div id="listeAnnonces">Chargement des annonces...</div></section>'
+);
+
+function securiser(texte) {
+  return String(texte ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  })[c]);
 }
+
+function rechercher() {
+  const type = document.getElementById("type").value.toLowerCase();
+  const dep = document.getElementById("departement").value.toLowerCase();
+  const lieu = document.getElementById("lieu").value.toLowerCase().trim();
+
+  const resultats = toutesLesAnnonces.filter(a => {
+    const typeOK = !type || String(a.type_bien || "").toLowerCase().includes(type);
+    const depOK = !dep || String(a.departement || "").toLowerCase() === dep;
+    const lieuTexte = [
+      a.commune, a.arrondissement, a.localite
+    ].join(" ").toLowerCase();
+    const lieuOK = !lieu || lieuTexte.includes(lieu);
+
+    return typeOK && depOK && lieuOK;
+  });
+
+  afficherAnnonces(resultats);
+  document.getElementById("resultat").textContent =
+    resultats.length + " annonce(s) trouvée(s).";
 }
+
+function afficherAnnonces(annonces) {
+  const liste = document.getElementById("listeAnnonces");
+
+  if (!annonces.length) {
+    liste.innerHTML = "<p>Aucune annonce disponible pour le moment.</p>";
+    return;
+  }
+
+  liste.innerHTML = annonces.map(a => {
+    let photos = a.photos || [];
+    if (typeof photos === "string") {
+      try { photos = JSON.parse(photos); }
+      catch(e) { photos = []; }
+    }
+    if (!Array.isArray(photos)) photos = [];
+
+    const photo = photos.find(p =>
+      typeof p === "string" && p.startsWith("http")
+    );
+
+    const telephone = String(a.whatsapp || "").replace(/\D/g, "");
+
+    return `
+      <div style="background:white;padding:15px;margin:12px 0;border-radius:10px;box-shadow:0 2px 8px #00000012">
+        ${photo ? `<img src="${securiser(photo)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px">` : ""}
+        <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
+        <p><strong>Prix :</strong> ${securiser(a.prix || "À préciser")} FCFA</p>
+        <p>${securiser(a.description || "")}</p>
+        <p><strong>Localisation :</strong> ${securiser([a.departement,a.commune,a.arrondissement,a.localite].filter(Boolean).join(" - "))}</p>
+        <p><strong>Annonceur :</strong> ${securiser(a.nom_annonceur || "")}</p>
+        ${telephone ? `<a href="https://wa.me/${telephone}" target="_blank" style="display:block;text-align:center;background:#164b38;color:white;padding:12px;border-radius:7px;text-decoration:none">Contacter sur WhatsApp</a>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+async function chargerAnnonces() {
+  const { data, error } = await supabase
+    .from("annonces")
+    .select("*");
+
+  if (error) {
+    document.getElementById("listeAnnonces").textContent =
+      "Impossible de charger les annonces. Réessayez plus tard.";
+    console.error(error);
+    return;
+  }
+
+  toutesLesAnnonces = data || [];
+  afficherAnnonces(toutesLesAnnonces);
+}
+
+chargerAnnonces();
 </script>
 
 </body>
