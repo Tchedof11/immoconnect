@@ -8,30 +8,52 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f5f7f5;color:#20352c}
-header{background:#164b38;color:white;padding:17px 15px}
-.logo{font-size:25px;font-weight:bold}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6f3;color:#20352c}
+header{background:#164b38;color:white;padding:18px 17px}
+.logo{font-size:27px;font-weight:bold}
 .logo span{color:#e5bd69}
 header p{font-size:12px;margin:5px 0 0}
-.hero{background:#164b38;color:white;text-align:center;padding:35px 18px}
+.hero{background:linear-gradient(135deg,#164b38,#236c4d);color:white;text-align:center;padding:38px 18px}
 .hero h1{font-size:27px;margin:5px 0 12px}
-.hero p{line-height:1.6;font-size:14px}
-.search{background:white;margin:16px;padding:18px;border-radius:12px;box-shadow:0 2px 10px #00000010}
-h2{font-size:20px}
-input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:7px;background:white;font-size:14px}
-button{width:100%;padding:14px;background:#d6b45e;border:0;border-radius:7px;font-weight:bold;color:#183c2d;font-size:15px}
-section{padding:12px 17px}
+.hero p{line-height:1.7;font-size:14px;max-width:550px;margin:auto}
+.search{background:white;margin:18px 15px;padding:19px;border-radius:15px;box-shadow:0 3px 14px #0000000d}
+h2{font-size:21px}
+input,select{width:100%;padding:14px;margin:7px 0;border:1px solid #dce4de;border-radius:9px;background:white;font-size:14px}
+button{width:100%;padding:14px;background:#d6b45e;border:0;border-radius:9px;font-weight:bold;color:#183c2d;font-size:15px;cursor:pointer}
+section{padding:13px 16px}
+#annonces>h2{margin-bottom:18px}
+#listeAnnonces{display:grid;grid-template-columns:1fr;gap:18px}
+.annonce{background:white;border:1px solid #e5ebe6;border-radius:15px;overflow:hidden;box-shadow:0 4px 15px #0000000b}
+.photo-principale{width:100%;height:230px;object-fit:cover;display:block;background:#edf1ed}
+.contenu-annonce{padding:17px}
+.entete-annonce{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.entete-annonce h3{font-size:19px;margin:0;color:#164b38;line-height:1.4}
+.prix{font-size:21px;font-weight:bold;color:#087a43;margin:13px 0 17px}
+.prix small{font-size:12px;font-weight:normal;color:#6b786f}
+.bloc-info{background:#f7f9f7;border:1px solid #edf1ed;border-radius:10px;padding:13px;margin-top:12px}
+.bloc-info h4{font-size:14px;color:#164b38;margin:0 0 9px}
+.bloc-info p{font-size:13px;line-height:1.7;margin:0;color:#46564b;white-space:pre-line;overflow-wrap:anywhere}
+.localisation{display:flex;gap:8px;align-items:flex-start}
+.localisation span{font-size:19px}
+.annonceur{font-size:13px;color:#526257;margin-top:14px}
+.contact{display:block;text-align:center;background:#087a43;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:16px;font-weight:bold}
+.contact:active{background:#164b38}
 .categories{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.category{background:white;padding:17px 8px;text-align:center;border-radius:10px;font-weight:bold;box-shadow:0 2px 8px #00000008}
+.category{background:white;padding:17px 8px;text-align:center;border-radius:12px;font-weight:bold;box-shadow:0 2px 8px #00000008}
 .category p{font-size:29px;margin:4px}
 .category small{display:block;font-size:12px;color:#777;margin-top:5px;font-weight:normal}
-.info{background:white;padding:18px;border-radius:10px;line-height:1.6;margin:15px 0}
-.publish{background:#164b38;color:white;padding:22px;text-align:center;border-radius:10px;margin:15px 0}
+.info{background:white;padding:18px;border-radius:12px;line-height:1.7;margin:15px 0}
+.publish{background:#164b38;color:white;padding:23px;text-align:center;border-radius:13px;margin:15px 0}
 .publish button{margin-top:10px}
 footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:13px;margin-top:20px}
-.annonce{background:white;padding:15px;margin:12px 0;border-radius:10px;box-shadow:0 2px 8px #00000012}
-.annonce img{width:100%;max-height:220px;object-fit:cover;border-radius:8px}
-.contact{display:block;text-align:center;background:#164b38;color:white;padding:12px;border-radius:7px;text-decoration:none;margin-top:12px}
+#resultat{font-size:13px;color:#087a43;font-weight:bold}
+@media(min-width:700px){
+#listeAnnonces{grid-template-columns:repeat(2,minmax(0,1fr))}
+.photo-principale{height:250px}
+}
+@media(min-width:1050px){
+#listeAnnonces{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>
 </head>
 
@@ -79,12 +101,10 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 </select>
 
 <input id="lieu" type="text" placeholder="Commune, arrondissement ou quartier">
-
 <button onclick="rechercher()">Rechercher</button>
 <p id="resultat"></p>
 </div>
 
-<!-- ANNONCES : cette rubrique existe maintenant directement dans la page -->
 <section id="annonces">
 <h2>Les biens disponibles</h2>
 <div id="listeAnnonces">Chargement des annonces...</div>
@@ -105,7 +125,7 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <section>
 <div class="publish">
 <h2>Vous avez un bien immobilier ?</h2>
-<p>Propriétaires et agences, préparez-vous à publier vos annonces sur ImmoConnect.</p>
+<p>Propriétaires et agences, publiez vos annonces sur ImmoConnect.</p>
 <button onclick="location.href='annonce.html'">Publier une annonce</button>
 </div>
 
@@ -145,6 +165,14 @@ function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
 }
 
+function formaterDescription(texte) {
+  return String(texte ?? "")
+    .replace(/_/g, " ")
+    .replace(/\s*:\s*/g, " : ")
+    .replace(/\s+(?=sanitaire\s*:|douche\s*:|equipements?\s*:|catégorie\s*:|categorie\s*:)/gi, "\n")
+    .trim();
+}
+
 function afficherAnnonces(annonces) {
   const liste = document.getElementById("listeAnnonces");
 
@@ -158,7 +186,7 @@ function afficherAnnonces(annonces) {
 
     if (typeof photos === "string") {
       try { photos = JSON.parse(photos); }
-      catch(e) { photos = []; }
+      catch(e) { photos = [photos]; }
     }
 
     if (!Array.isArray(photos)) photos = [];
@@ -174,18 +202,53 @@ function afficherAnnonces(annonces) {
       a.commune,
       a.arrondissement,
       a.localite
-    ].filter(Boolean).join(" - ");
+    ].filter(Boolean).join(" → ");
+
+    const description = formaterDescription(a.description);
 
     return `
-      <div class="annonce">
-        ${photo ? `<img src="${securiser(photo)}" alt="Photo du bien">` : ""}
-        <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
-        <p><strong>Prix :</strong> ${securiser(a.prix || "À préciser")} FCFA</p>
-        <p>${securiser(a.description || "")}</p>
-        <p><strong>Localisation :</strong> ${securiser(localisation || "Non précisée")}</p>
-        <p><strong>Annonceur :</strong> ${securiser(a.nom_annonceur || "")}</p>
-        ${telephone ? `<a class="contact" href="https://wa.me/${telephone}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>` : ""}
-      </div>
+      <article class="annonce">
+        ${photo
+          ? `<img class="photo-principale" src="${securiser(photo)}" alt="Photo du bien immobilier" loading="lazy">`
+          : `<div class="photo-principale" style="display:flex;align-items:center;justify-content:center;color:#829087">Photo non disponible</div>`
+        }
+
+        <div class="contenu-annonce">
+          <div class="entete-annonce">
+            <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
+          </div>
+
+          <div class="prix">
+            ${securiser(a.prix || "Prix à préciser")} FCFA
+            <small>${String(a.type_bien || "").toLowerCase().includes("louer") ? "/ mois" : ""}</small>
+          </div>
+
+          ${description ? `
+            <div class="bloc-info">
+              <h4>📝 Description et caractéristiques</h4>
+              <p>${securiser(description)}</p>
+            </div>
+          ` : ""}
+
+          <div class="bloc-info">
+            <h4>📍 Localisation</h4>
+            <div class="localisation">
+              <span>📌</span>
+              <p>${securiser(localisation || "Non précisée")}</p>
+            </div>
+          </div>
+
+          ${a.nom_annonceur ? `
+            <p class="annonceur">👤 Annonceur : <strong>${securiser(a.nom_annonceur)}</strong></p>
+          ` : ""}
+
+          ${telephone ? `
+            <a class="contact" href="https://wa.me/${telephone}" target="_blank" rel="noopener">
+              Contacter sur WhatsApp
+            </a>
+          ` : ""}
+        </div>
+      </article>
     `;
   }).join("");
 }
