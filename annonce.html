@@ -90,8 +90,8 @@ footer{text-align:center;padding:20px;color:#666;font-size:13px}
 <textarea id="description" placeholder="Décrivez le bien immobilier..." required></textarea>
 
 <label for="photos">Photos du bien</label>
-<input type="file" id="photos" accept="image/*" multiple>
-<p class="aide-photos">Vous pouvez sélectionner jusqu'à 5 photos. Chaque photo doit peser au maximum 5 Mo.</p>
+<input type="file" id="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+<p class="aide-photos">Vous pouvez sélectionner jusqu'à 10 photos. Chaque photo doit peser au maximum 5 Mo.</p>
 
 <h2>Informations du propriétaire ou annonceur</h2>
 
@@ -139,11 +139,9 @@ const caracteristiques = document.getElementById("caracteristiques");
 
 function optionsNombre(min,max,texte){
   let html = `<option value="">${texte}</option>`;
-
   for(let i=min;i<=max;i++){
     html += `<option value="${i}">${i}</option>`;
   }
-
   return html;
 }
 
@@ -160,12 +158,10 @@ function casesDouche(){
   return `
     <div class="groupe">
       <strong>Type de douche</strong>
-
       <label class="choix">
         <input type="checkbox" data-carac="douche" value="Douche interne">
         Douche interne
       </label>
-
       <label class="choix">
         <input type="checkbox" data-carac="douche" value="Douche externe">
         Douche externe
@@ -182,10 +178,8 @@ function afficherCaracteristiques(){
   switch(type){
 
     case "Chambre à louer":
-
       html = `
         <h2>Caractéristiques de la chambre</h2>
-
         <label>Catégorie de chambre</label>
         <select data-carac="categorie_chambre" required>
           <option value="">Choisir une catégorie</option>
@@ -197,9 +191,7 @@ function afficherCaracteristiques(){
           <option>Entrée personnelle</option>
           <option>Autre catégorie</option>
         </select>
-
         ${casesDouche()}
-
         <label>Équipements</label>
         <input type="text" data-carac="equipements"
         placeholder="Exemple : compteur, cuisine, climatisation...">
@@ -208,22 +200,16 @@ function afficherCaracteristiques(){
 
     case "Maison à louer":
     case "Maison à vendre":
-
       html = `
         <h2>Caractéristiques de la maison</h2>
-
         ${listeNombre("nombre_chambres","Nombre de chambres",1)}
         ${listeNombre("nombre_salons","Nombre de salons")}
         ${listeNombre("nombre_cuisines","Nombre de cuisines")}
-
         ${casesDouche()}
-
         ${listeNombre("nombre_douches","Nombre total de douches")}
-
         <label>Superficie du terrain (m²)</label>
         <input type="number" min="0" data-carac="superficie"
         placeholder="Exemple : 400">
-
         <label>État du bien</label>
         <select data-carac="etat">
           <option>Neuf</option>
@@ -235,23 +221,18 @@ function afficherCaracteristiques(){
       break;
 
     case "Appartement à louer":
-
       html = `
         <h2>Caractéristiques de l'appartement</h2>
-
         ${listeNombre("nombre_chambres","Nombre de chambres",1)}
         ${listeNombre("nombre_salons","Nombre de salons")}
         ${listeNombre("nombre_cuisines","Nombre de cuisines")}
         ${listeNombre("nombre_douches","Nombre total de douches")}
-
         ${casesDouche()}
-
         <label>Cuisine</label>
         <select data-carac="cuisine">
           <option>Avec cuisine</option>
           <option>Sans cuisine</option>
         </select>
-
         <label>Étage du logement</label>
         <select data-carac="etage">
           <option value="">Choisir l'étage</option>
@@ -261,27 +242,22 @@ function afficherCaracteristiques(){
           ).join("")}
           <option>Dernier étage</option>
         </select>
-
         ${listeNombre("nombre_etages_immeuble","Nombre total d'étages de l'immeuble",1)}
       `;
       break;
 
     case "Terrain à vendre":
-
       html = `
         <h2>Caractéristiques du terrain</h2>
-
         <label>Superficie du terrain (m²)</label>
         <input type="number" min="1" data-carac="superficie"
         placeholder="Exemple : 400" required>
-
         <label>Type de terrain</label>
         <select data-carac="type_terrain">
           <option>Terrain nu</option>
           <option>Terrain clôturé</option>
           <option>Terrain avec construction</option>
         </select>
-
         <label>Document disponible</label>
         <select data-carac="document">
           <option>Titre foncier</option>
@@ -290,7 +266,6 @@ function afficherCaracteristiques(){
           <option>Autre document</option>
           <option>Aucun document</option>
         </select>
-
         <label>Terrain situé en angle de rue ?</label>
         <select data-carac="angle_rue">
           <option>Non</option>
@@ -300,21 +275,17 @@ function afficherCaracteristiques(){
       break;
 
     case "Boutique ou magasin":
-
       html = `
         <h2>Caractéristiques du local commercial</h2>
-
         <label>Superficie (m²)</label>
         <input type="number" min="0" data-carac="superficie"
         placeholder="Superficie">
-
         <label>État du local</label>
         <select data-carac="etat">
           <option>Neuf</option>
           <option>Bon état</option>
           <option>À rénover</option>
         </select>
-
         <label>Équipements</label>
         <input type="text" data-carac="equipements"
         placeholder="Exemple : toilettes, électricité...">
@@ -322,16 +293,12 @@ function afficherCaracteristiques(){
       break;
 
     case "Bureau":
-
       html = `
         <h2>Caractéristiques du bureau</h2>
-
         <label>Superficie (m²)</label>
         <input type="number" min="0" data-carac="superficie"
         placeholder="Superficie">
-
         ${listeNombre("nombre_pieces","Nombre de pièces",1)}
-
         <label>Équipements</label>
         <input type="text" data-carac="equipements"
         placeholder="Exemple : climatisation, toilettes...">
@@ -339,14 +306,11 @@ function afficherCaracteristiques(){
       break;
 
     case "Autre":
-
       html = `
         <h2>Autres caractéristiques</h2>
-
         <label>Précisez le type de bien</label>
         <input type="text" data-carac="autre_type"
         placeholder="Type de bien">
-
         <label>Superficie (m²)</label>
         <input type="number" min="0" data-carac="superficie"
         placeholder="Superficie">
@@ -541,7 +505,7 @@ async function envoyerPhotos(fichiers){
 
     const chemin = "annonces/" + nomFichier;
 
-    const {error} = await supabaseClient.storage
+    const {data,error} = await supabaseClient.storage
       .from(BUCKET_PHOTOS)
       .upload(chemin,photo,{
         cacheControl:"3600",
@@ -550,15 +514,21 @@ async function envoyerPhotos(fichiers){
       });
 
     if(error){
-      throw new Error("Erreur lors de l'envoi de la photo " +
-        (i+1) + " : " + error.message);
+      throw new Error(
+        "Erreur lors de l'envoi de la photo " +
+        (i+1) + " : " + error.message
+      );
     }
 
-    const {data} = supabaseClient.storage
+    const resultat = supabaseClient.storage
       .from(BUCKET_PHOTOS)
       .getPublicUrl(chemin);
 
-    liens.push(data.publicUrl);
+    if(!resultat.data || !resultat.data.publicUrl){
+      throw new Error("Impossible de récupérer le lien de la photo " + (i+1));
+    }
+
+    liens.push(resultat.data.publicUrl);
   }
 
   return liens;
@@ -583,8 +553,8 @@ document.getElementById("formAnnonce").addEventListener("submit",async function(
 
     /* VERIFICATION DES PHOTOS */
 
-    if(fichiersPhotos.length > 5){
-      throw new Error("Vous pouvez ajouter au maximum 5 photos.");
+    if(fichiersPhotos.length > 10){
+      throw new Error("Vous pouvez ajouter au maximum 10 photos.");
     }
 
     for(const photo of fichiersPhotos){
@@ -651,7 +621,6 @@ document.getElementById("formAnnonce").addEventListener("submit",async function(
       arrondissement: arrondissement.value,
       localite: localite.value,
 
-      /* Les liens des photos sont enregistrés au format JSON */
       photos: JSON.stringify(liensPhotos),
 
       nom_annonceur: document.getElementById("nom").value,
