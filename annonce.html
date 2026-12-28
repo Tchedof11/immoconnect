@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -19,6 +18,10 @@ textarea{min-height:110px;resize:vertical}
 button{width:100%;margin-top:22px;padding:15px;border:none;border-radius:8px;background:#087a43;color:white;font-size:17px;font-weight:bold}
 button:disabled{opacity:.6}
 #caracteristiques{margin-top:20px;padding:15px;border:1px solid #d8e8dc;border-radius:8px;background:#f8fcf8}
+.choix{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:normal}
+.choix input{width:20px;height:20px;margin:0}
+.groupe{margin-top:18px;padding:12px;background:white;border:1px solid #ddd;border-radius:7px}
+.groupe strong{display:block;color:#087a43}
 .info{background:#fff8e6;padding:12px;border-radius:7px;margin-top:15px;font-size:14px}
 #message{display:none;padding:12px;margin-top:15px;border-radius:7px}
 footer{text-align:center;padding:20px;color:#666;font-size:13px}
@@ -51,7 +54,7 @@ footer{text-align:center;padding:20px;color:#666;font-size:13px}
 </select>
 
 <div id="caracteristiques">
-<p>Les caractéristiques du bien apparaîtront ici selon le type choisi.</p>
+<p>Les caractéristiques apparaîtront ici selon le type choisi.</p>
 </div>
 
 <h2>Localisation</h2>
@@ -113,6 +116,7 @@ ImmoConnect - Le logement que vous cherchez, sans vous déplacer inutilement.
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+
 /* CONNEXION SUPABASE */
 
 const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
@@ -129,16 +133,56 @@ const supabaseClient = window.supabase.createClient(
 const typeBien = document.getElementById("typeBien");
 const caracteristiques = document.getElementById("caracteristiques");
 
+function optionsNombre(min,max,texte){
+  let html = `<option value="">${texte}</option>`;
+
+  for(let i=min;i<=max;i++){
+    html += `<option value="${i}">${i}</option>`;
+  }
+
+  return html;
+}
+
+function listeNombre(nom,texte,min=0,max=20){
+  return `
+    <label>${texte}</label>
+    <select data-carac="${nom}">
+      ${optionsNombre(min,max,"Choisir")}
+    </select>
+  `;
+}
+
+function casesDouche(){
+  return `
+    <div class="groupe">
+      <strong>Type de douche</strong>
+
+      <label class="choix">
+        <input type="checkbox" data-carac="douche" value="Douche interne">
+        Douche interne
+      </label>
+
+      <label class="choix">
+        <input type="checkbox" data-carac="douche" value="Douche externe">
+        Douche externe
+      </label>
+    </div>
+  `;
+}
+
 function afficherCaracteristiques(){
+
   const type = typeBien.value;
   let html = "";
 
   switch(type){
 
     case "Chambre à louer":
+
       html = `
-        <h2>Catégorie de chambre</h2>
-        <label>Type de chambre</label>
+        <h2>Caractéristiques de la chambre</h2>
+
+        <label>Catégorie de chambre</label>
         <select data-carac="categorie_chambre" required>
           <option value="">Choisir une catégorie</option>
           <option>Chambre ordinaire</option>
@@ -150,33 +194,32 @@ function afficherCaracteristiques(){
           <option>Autre catégorie</option>
         </select>
 
-        <label>Nombre de pièces</label>
-        <input type="number" min="1" data-carac="nombre_pieces" placeholder="Nombre de pièces">
+        ${casesDouche()}
 
         <label>Équipements</label>
-        <input type="text" data-carac="equipements" placeholder="Exemple : douche, cuisine, compteur...">
+        <input type="text" data-carac="equipements"
+        placeholder="Exemple : compteur, cuisine, climatisation...">
       `;
       break;
 
+
     case "Maison à louer":
     case "Maison à vendre":
+
       html = `
         <h2>Caractéristiques de la maison</h2>
 
-        <label>Nombre de chambres</label>
-        <input type="number" min="1" data-carac="nombre_chambres" placeholder="Nombre de chambres">
+        ${listeNombre("nombre_chambres","Nombre de chambres",1)}
+        ${listeNombre("nombre_salons","Nombre de salons")}
+        ${listeNombre("nombre_cuisines","Nombre de cuisines")}
 
-        <label>Nombre de salons</label>
-        <input type="number" min="0" data-carac="nombre_salons" placeholder="Nombre de salons">
+        ${casesDouche()}
 
-        <label>Nombre de douches</label>
-        <input type="number" min="0" data-carac="nombre_douches" placeholder="Nombre de douches">
-
-        <label>Nombre de cuisines</label>
-        <input type="number" min="0" data-carac="nombre_cuisines" placeholder="Nombre de cuisines">
+        ${listeNombre("nombre_douches","Nombre total de douches")}
 
         <label>Superficie du terrain (m²)</label>
-        <input type="number" min="0" data-carac="superficie" placeholder="Exemple : 400">
+        <input type="number" min="0" data-carac="superficie"
+        placeholder="Exemple : 400">
 
         <label>État du bien</label>
         <select data-carac="etat">
@@ -188,18 +231,18 @@ function afficherCaracteristiques(){
       `;
       break;
 
+
     case "Appartement à louer":
+
       html = `
         <h2>Caractéristiques de l'appartement</h2>
 
-        <label>Nombre de chambres</label>
-        <input type="number" min="1" data-carac="nombre_chambres" placeholder="Nombre de chambres">
+        ${listeNombre("nombre_chambres","Nombre de chambres",1)}
+        ${listeNombre("nombre_salons","Nombre de salons")}
+        ${listeNombre("nombre_cuisines","Nombre de cuisines")}
+        ${listeNombre("nombre_douches","Nombre total de douches")}
 
-        <label>Nombre de salons</label>
-        <input type="number" min="0" data-carac="nombre_salons" placeholder="Nombre de salons">
-
-        <label>Nombre de douches</label>
-        <input type="number" min="0" data-carac="nombre_douches" placeholder="Nombre de douches">
+        ${casesDouche()}
 
         <label>Cuisine</label>
         <select data-carac="cuisine">
@@ -207,17 +250,29 @@ function afficherCaracteristiques(){
           <option>Sans cuisine</option>
         </select>
 
-        <label>Étage</label>
-        <input type="text" data-carac="etage" placeholder="Exemple : rez-de-chaussée, 2e étage">
+        <label>Étage du logement</label>
+        <select data-carac="etage">
+          <option value="">Choisir l'étage</option>
+          <option>Rez-de-chaussée</option>
+          ${Array.from({length:20},(_,i)=>
+            `<option>${i+1}${i===0?"er":"e"} étage</option>`
+          ).join("")}
+          <option>Dernier étage</option>
+        </select>
+
+        ${listeNombre("nombre_etages_immeuble","Nombre total d'étages de l'immeuble",1)}
       `;
       break;
 
+
     case "Terrain à vendre":
+
       html = `
         <h2>Caractéristiques du terrain</h2>
 
         <label>Superficie du terrain (m²)</label>
-        <input type="number" min="1" data-carac="superficie" placeholder="Exemple : 400" required>
+        <input type="number" min="1" data-carac="superficie"
+        placeholder="Exemple : 400" required>
 
         <label>Type de terrain</label>
         <select data-carac="type_terrain">
@@ -243,12 +298,15 @@ function afficherCaracteristiques(){
       `;
       break;
 
+
     case "Boutique ou magasin":
+
       html = `
         <h2>Caractéristiques du local commercial</h2>
 
         <label>Superficie (m²)</label>
-        <input type="number" min="0" data-carac="superficie" placeholder="Superficie">
+        <input type="number" min="0" data-carac="superficie"
+        placeholder="Superficie">
 
         <label>État du local</label>
         <select data-carac="etat">
@@ -258,36 +316,45 @@ function afficherCaracteristiques(){
         </select>
 
         <label>Équipements</label>
-        <input type="text" data-carac="equipements" placeholder="Exemple : toilettes, électricité...">
+        <input type="text" data-carac="equipements"
+        placeholder="Exemple : toilettes, électricité...">
       `;
       break;
 
+
     case "Bureau":
+
       html = `
         <h2>Caractéristiques du bureau</h2>
 
         <label>Superficie (m²)</label>
-        <input type="number" min="0" data-carac="superficie" placeholder="Superficie">
+        <input type="number" min="0" data-carac="superficie"
+        placeholder="Superficie">
 
-        <label>Nombre de pièces</label>
-        <input type="number" min="1" data-carac="nombre_pieces" placeholder="Nombre de pièces">
+        ${listeNombre("nombre_pieces","Nombre de pièces",1)}
 
         <label>Équipements</label>
-        <input type="text" data-carac="equipements" placeholder="Exemple : climatisation, toilettes...">
+        <input type="text" data-carac="equipements"
+        placeholder="Exemple : climatisation, toilettes...">
       `;
       break;
 
+
     case "Autre":
+
       html = `
         <h2>Autres caractéristiques</h2>
 
         <label>Précisez le type de bien</label>
-        <input type="text" data-carac="autre_type" placeholder="Type de bien">
+        <input type="text" data-carac="autre_type"
+        placeholder="Type de bien">
 
         <label>Superficie (m²)</label>
-        <input type="number" min="0" data-carac="superficie" placeholder="Superficie">
+        <input type="number" min="0" data-carac="superficie"
+        placeholder="Superficie">
       `;
       break;
+
 
     default:
       html = "<p>Les caractéristiques du bien apparaîtront ici selon le type choisi.</p>";
@@ -297,7 +364,6 @@ function afficherCaracteristiques(){
 }
 
 typeBien.addEventListener("change",afficherCaracteristiques);
-typeBien.addEventListener("input",afficherCaracteristiques);
 afficherCaracteristiques();
 
 
@@ -311,8 +377,6 @@ const localite = document.getElementById("localite");
 let donnees = [];
 
 const fichier = "./localites-et-chefs-lieux-de-village-geojson.geojson.json";
-
-/* NOMS EXACTS DES COLONNES DU FICHIER GEOJSON */
 
 function valeurDepartement(f){
   return f.properties["Départeme"];
@@ -330,8 +394,6 @@ function valeurLocalite(f){
   return f.properties["Village_Ad"];
 }
 
-/* LISTES SANS DOUBLONS */
-
 function valeursUniques(liste){
   return [...new Set(
     liste
@@ -339,8 +401,6 @@ function valeursUniques(liste){
       .map(v => String(v).trim())
   )].sort((a,b) => a.localeCompare(b,"fr"));
 }
-
-/* REMPLIR LES MENUS */
 
 function remplir(select,valeurs,texte){
   select.innerHTML = "";
@@ -357,6 +417,7 @@ function remplir(select,valeurs,texte){
     select.appendChild(option);
   });
 }
+
 
 /* CHARGEMENT DU FICHIER */
 
@@ -378,11 +439,7 @@ fetch(fichier)
     donnees.map(valeurDepartement)
   );
 
-  remplir(
-    departement,
-    departements,
-    "-- Choisir un département --"
-  );
+  remplir(departement,departements,"-- Choisir un département --");
 })
 .catch(erreur => {
   console.error(erreur);
@@ -390,9 +447,11 @@ fetch(fichier)
     '<option value="">Erreur de chargement des départements</option>';
 });
 
+
 /* CHOIX DU DEPARTEMENT */
 
 departement.addEventListener("change",() => {
+
   const dep = departement.value;
 
   const liste = donnees.filter(
@@ -414,9 +473,11 @@ departement.addEventListener("change",() => {
   localite.disabled = true;
 });
 
+
 /* CHOIX DE LA COMMUNE */
 
 commune.addEventListener("change",() => {
+
   const dep = departement.value;
   const com = commune.value;
 
@@ -437,9 +498,11 @@ commune.addEventListener("change",() => {
   localite.disabled = true;
 });
 
+
 /* CHOIX DE L'ARRONDISSEMENT */
 
 arrondissement.addEventListener("change",() => {
+
   const dep = departement.value;
   const com = commune.value;
   const arr = arrondissement.value;
@@ -471,28 +534,50 @@ document.getElementById("formAnnonce").addEventListener("submit",async function(
 
   bouton.disabled = true;
   bouton.textContent = "Enregistrement en cours...";
-
   message.style.display = "none";
+
 
   /* RECUPERATION DES CARACTERISTIQUES */
 
   const details = {};
 
   document.querySelectorAll("[data-carac]").forEach(element => {
-    details[element.dataset.carac] = element.value;
+
+    const cle = element.dataset.carac;
+
+    if(element.type === "checkbox"){
+
+      if(!details[cle]){
+        details[cle] = [];
+      }
+
+      if(element.checked){
+        details[cle].push(element.value);
+      }
+
+    }else{
+      details[cle] = element.value;
+    }
+
   });
+
 
   /* PREPARATION DE L'ANNONCE */
 
   const annonce = {
+
     type_bien: typeBien.value,
+
     prix: Number(document.getElementById("prix").value),
 
     description:
       document.getElementById("description").value +
       "\n\nCaractéristiques du bien :\n" +
       Object.entries(details)
-        .map(([cle,valeur]) => cle + " : " + valeur)
+        .map(([cle,valeur]) =>
+          cle + " : " +
+          (Array.isArray(valeur) ? valeur.join(", ") : valeur)
+        )
         .join("\n"),
 
     departement: departement.value,
@@ -506,12 +591,12 @@ document.getElementById("formAnnonce").addEventListener("submit",async function(
     whatsapp: document.getElementById("whatsapp").value
   };
 
+
   try{
 
-    const {data,error} = await supabaseClient
+    const {error} = await supabaseClient
       .from("annonces")
-      .insert([annonce])
-      .select();
+      .insert([annonce]);
 
     if(error) throw error;
 
@@ -548,7 +633,7 @@ document.getElementById("formAnnonce").addEventListener("submit",async function(
   }
 
 });
-</script>
 
+</script>
 </body>
 </html>
