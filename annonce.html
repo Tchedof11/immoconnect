@@ -5,337 +5,475 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Publier une annonce - ImmoConnect</title>
-
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f4f7f4;
-  color: #222;
-}
-header {
-  background: #087a43;
-  color: white;
-  padding: 22px 15px;
-  text-align: center;
-}
-header h1 { margin: 0; font-size: 27px; }
-main {
-  max-width: 750px;
-  margin: 25px auto;
-  padding: 20px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0,0,0,.08);
-}
-h2 { color: #087a43; }
-label {
-  display: block;
-  margin-top: 16px;
-  font-weight: bold;
-}
-input, select, textarea {
-  width: 100%;
-  padding: 12px;
-  margin-top: 7px;
-  border: 1px solid #ccc;
-  border-radius: 7px;
-  font-size: 16px;
-  background: white;
-}
-textarea { min-height: 110px; resize: vertical; }
-button {
-  width: 100%;
-  margin-top: 22px;
-  padding: 15px;
-  border: none;
-  border-radius: 8px;
-  background: #087a43;
-  color: white;
-  font-size: 17px;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:disabled { opacity: .6; cursor: wait; }
-#caracteristiques {
-  margin-top: 20px;
-  padding: 15px;
-  border: 1px solid #d8e8dc;
-  border-radius: 8px;
-  background: #f8fcf8;
-}
-.info {
-  background: #fff8e6;
-  padding: 12px;
-  border-radius: 7px;
-  margin-top: 15px;
-  font-size: 14px;
-}
-#message {
-  margin-top: 15px;
-  padding: 12px;
-  border-radius: 7px;
-  display: none;
-  overflow-wrap: anywhere;
-}
-#message.succes { display:block; background:#e4f7e9; color:#126b32; }
-#message.erreur { display:block; background:#ffe8e8; color:#a00000; }
-footer {
-  text-align: center;
-  padding: 20px;
-  color: #666;
-  font-size: 13px;
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f4;color:#222}
+header{background:#087a43;color:white;padding:22px 15px;text-align:center}
+header h1{margin:0;font-size:28px}
+main{max-width:750px;margin:25px auto;padding:20px;background:white;border-radius:12px;box-shadow:0 2px 12px #0001}
+h2{color:#087a43;margin-top:25px}
+label{display:block;margin-top:16px;font-weight:bold}
+input,select,textarea{width:100%;padding:12px;margin-top:7px;border:1px solid #ccc;border-radius:7px;font-size:16px;background:white}
+textarea{min-height:110px;resize:vertical}
+button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:8px;background:#087a43;color:white;font-size:17px;font-weight:bold}
+button:disabled{opacity:.6}
+#caracteristiques{margin-top:20px;padding:15px;border:1px solid #d8e8dc;border-radius:8px;background:#f8fcf8}
+.info{background:#fff8e6;padding:12px;border-radius:7px;margin-top:15px;font-size:14px}
+#message{margin-top:15px;padding:12px;border-radius:7px;display:none}
+footer{text-align:center;padding:20px;color:#666;font-size:13px}
 </style>
 </head>
-
 <body>
 
 <header>
-  <h1>ImmoConnect</h1>
-  <p>Publier une annonce immobilière</p>
+<h1>ImmoConnect</h1>
+<p>Publier une annonce immobilière</p>
 </header>
 
 <main>
-  <h2>Informations sur le bien</h2>
+<h2>Informations sur le bien</h2>
 
-  <form id="formAnnonce">
+<form id="formAnnonce">
 
-    <label for="typeBien">Type de bien</label>
-    <select id="typeBien" required>
-      <option value="">-- Choisir le type de bien --</option>
-      <option value="Chambre à louer">Chambre à louer</option>
-      <option value="Maison à louer">Maison à louer</option>
-      <option value="Appartement à louer">Appartement à louer</option>
-      <option value="Maison à vendre">Maison à vendre</option>
-      <option value="Terrain à vendre">Terrain à vendre</option>
-      <option value="Boutique ou magasin">Boutique ou magasin</option>
-      <option value="Bureau">Bureau</option>
-      <option value="Autre">Autre</option>
-    </select>
+<label for="typeBien">Type de bien</label>
+<select id="typeBien" required>
+<option value="">-- Choisir le type de bien --</option>
+<option>Chambre à louer</option>
+<option>Maison à louer</option>
+<option>Appartement à louer</option>
+<option>Maison à vendre</option>
+<option>Appartement à vendre</option>
+<option>Terrain à vendre</option>
+<option>Boutique ou magasin</option>
+<option>Bureau</option>
+<option>Autre</option>
+</select>
 
-    <div id="caracteristiques">
-      <p>Les caractéristiques du bien apparaîtront ici selon le type choisi.</p>
-    </div>
+<div id="caracteristiques">
+<p>Les caractéristiques apparaîtront ici selon le type de bien choisi.</p>
+</div>
 
-    <h2>Localisation</h2>
+<h2>Localisation</h2>
 
-    <label for="departement">Département</label>
-    <select id="departement" required>
-      <option value="">Chargement des départements...</option>
-    </select>
+<label for="departement">Département</label>
+<select id="departement" required>
+<option value="">Chargement des départements...</option>
+</select>
 
-    <label for="commune">Commune</label>
-    <select id="commune" required disabled>
-      <option value="">Choisir d'abord un département</option>
-    </select>
+<label for="commune">Commune</label>
+<select id="commune" required disabled>
+<option value="">Choisir d'abord un département</option>
+</select>
 
-    <label for="arrondissement">Arrondissement</label>
-    <select id="arrondissement" required disabled>
-      <option value="">Choisir d'abord une commune</option>
-    </select>
+<label for="arrondissement">Arrondissement</label>
+<select id="arrondissement" required disabled>
+<option value="">Choisir d'abord une commune</option>
+</select>
 
-    <label for="localite">Village ou quartier de ville</label>
-    <select id="localite" required disabled>
-      <option value="">Choisir d'abord un arrondissement</option>
-    </select>
+<label for="localite">Village ou quartier de ville</label>
+<select id="localite" required disabled>
+<option value="">Choisir d'abord un arrondissement</option>
+</select>
 
-    <h2>Prix et description</h2>
+<h2>Prix et description</h2>
 
-    <label for="prix">Prix (FCFA)</label>
-    <input type="number" id="prix" min="0" placeholder="Exemple : 50000" required>
+<label for="prix">Prix (FCFA)</label>
+<input type="number" id="prix" min="0" placeholder="Exemple : 50000" required>
 
-    <label for="description">Description du bien</label>
-    <textarea id="description" placeholder="Décrivez le bien immobilier..." required></textarea>
+<label for="description">Description du bien</label>
+<textarea id="description" placeholder="Décrivez le bien immobilier..." required></textarea>
 
-    <label for="photos">Photos du bien</label>
-    <input type="file" id="photos" accept="image/*" multiple>
-    <p class="info">L'enregistrement des photos sera activé dans une prochaine étape. Pour le moment, seules les informations textuelles sont enregistrées.</p>
+<label for="photos">Photos du bien</label>
+<input type="file" id="photos" accept="image/*" multiple>
 
-    <h2>Informations du propriétaire ou annonceur</h2>
+<h2>Informations du propriétaire ou annonceur</h2>
 
-    <label for="nom">Nom complet</label>
-    <input type="text" id="nom" placeholder="Votre nom" required>
+<label for="nom">Nom complet</label>
+<input type="text" id="nom" placeholder="Votre nom" required>
 
-    <label for="whatsapp">Numéro WhatsApp</label>
-    <input type="tel" id="whatsapp" placeholder="Exemple : 229XXXXXXXX" required>
+<label for="whatsapp">Numéro WhatsApp</label>
+<input type="tel" id="whatsapp" placeholder="Exemple : 229XXXXXXXX" required>
 
-    <div class="info">
-      Vérifiez bien les informations avant de soumettre votre annonce.
-    </div>
+<div class="info">
+Vérifiez bien les informations avant de soumettre votre annonce.
+</div>
 
-    <button type="submit" id="boutonEnvoi">Soumettre mon annonce</button>
-    <div id="message" role="status"></div>
+<div id="message"></div>
 
-  </form>
+<button type="submit" id="bouton">Soumettre mon annonce</button>
+
+</form>
 </main>
 
 <footer>
-  ImmoConnect - Le logement que vous cherchez, sans vous déplacer inutilement.
+ImmoConnect - Le logement que vous cherchez, sans vous déplacer inutilement.
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 /* CONNEXION SUPABASE */
 
 const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 
-const client = window.supabase.createClient(
+const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-/* CARACTERISTIQUES DES BIENS */
+/* CARACTERISTIQUES AUTOMATIQUES */
 
 const typeBien = document.getElementById("typeBien");
 const caracteristiques = document.getElementById("caracteristiques");
+
+function champ(label, nom, type="text", placeholder="", obligatoire=false) {
+  return `
+    <label>${label}</label>
+    <input
+      type="${type}"
+      data-carac="${nom}"
+      placeholder="${placeholder}"
+      ${obligatoire ? "required" : ""}
+      ${type === "number" ? 'min="0"' : ""}
+    >
+  `;
+}
+
+function choix(label, nom, options) {
+  return `
+    <label>${label}</label>
+    <select data-carac="${nom}">
+      ${options.map(o => `<option value="${o}">${o}</option>`).join("")}
+    </select>
+  `;
+}
 
 function afficherCaracteristiques() {
   const type = typeBien.value;
   let html = "";
 
-  switch (type) {
+  if(type === "Chambre à louer") {
+    html = `
+      <h2>Catégorie de chambre</h2>
+      ${choix("Type de chambre","categorie_chambre",[
+        "Choisir une catégorie",
+        "Chambre ordinaire",
+        "Chambre-salon",
+        "Chambre-salon sanitaire",
+        "Chambre-salon sanitaire-cuisine",
+        "Studio",
+        "Entrée personnelle",
+        "Autre catégorie"
+      ])}
+      ${champ("Nombre de pièces","nombre_pieces","number","Exemple : 2")}
+      ${champ("Équipements","equipements","text","Douche, cuisine, compteur...")}
+    `;
+  }
 
-    case "Chambre à louer":
-      html = `
-        <h2>Catégorie de chambre</h2>
-        <label>Type de chambre</label>
-        <select required>
-          <option value="">Choisir une catégorie</option>
-          <option>Chambre ordinaire</option>
-          <option>Chambre-salon</option>
-          <option>Chambre-salon sanitaire</option>
-          <option>Chambre-salon sanitaire-cuisine</option>
-          <option>Studio</option>
-          <option>Entrée personnelle</option>
-          <option>Autre catégorie</option>
-        </select>
-        <label>Nombre de pièces</label>
-        <input type="number" min="1" placeholder="Nombre de pièces">
-        <label>Équipements</label>
-        <input type="text" placeholder="Exemple : douche, cuisine, compteur...">
-      `;
-      break;
+  else if(type === "Maison à louer" || type === "Maison à vendre") {
+    html = `
+      <h2>Caractéristiques de la maison</h2>
+      ${champ("Nombre de chambres","nombre_chambres","number","Exemple : 3")}
+      ${champ("Nombre de salons","nombre_salons","number","Exemple : 1")}
+      ${champ("Nombre de douches","nombre_douches","number","Exemple : 2")}
+      ${champ("Nombre de cuisines","nombre_cuisines","number","Exemple : 1")}
+      ${champ("Superficie du terrain (m²)","superficie","number","Exemple : 400")}
+      ${choix("État du bien","etat",[
+        "Neuf","Bon état","À rénover","En construction"
+      ])}
+    `;
+  }
 
-    case "Maison à louer":
-    case "Maison à vendre":
-      html = `
-        <h2>Caractéristiques de la maison</h2>
-        <label>Nombre de chambres</label>
-        <input type="number" min="1" placeholder="Nombre de chambres">
-        <label>Nombre de salons</label>
-        <input type="number" min="0" placeholder="Nombre de salons">
-        <label>Nombre de douches</label>
-        <input type="number" min="0" placeholder="Nombre de douches">
-        <label>Nombre de cuisines</label>
-        <input type="number" min="0" placeholder="Nombre de cuisines">
-        <label>Superficie du terrain (m²)</label>
-        <input type="number" min="0" placeholder="Exemple : 400">
-        <label>État du bien</label>
-        <select>
-          <option>Neuf</option>
-          <option>Bon état</option>
-          <option>À rénover</option>
-          <option>En construction</option>
-        </select>
-      `;
-      break;
+  else if(type === "Appartement à louer" || type === "Appartement à vendre") {
+    html = `
+      <h2>Caractéristiques de l'appartement</h2>
+      ${champ("Nombre de chambres","nombre_chambres","number","Exemple : 2")}
+      ${champ("Nombre de salons","nombre_salons","number","Exemple : 1")}
+      ${champ("Nombre de douches","nombre_douches","number","Exemple : 1")}
+      ${choix("Cuisine","cuisine",["Avec cuisine","Sans cuisine"])}
+      ${champ("Étage","etage","text","Rez-de-chaussée, 2e étage...")}
+    `;
+  }
 
-    case "Appartement à louer":
-      html = `
-        <h2>Caractéristiques de l'appartement</h2>
-        <label>Nombre de chambres</label>
-        <input type="number" min="1" placeholder="Nombre de chambres">
-        <label>Nombre de salons</label>
-        <input type="number" min="0" placeholder="Nombre de salons">
-        <label>Nombre de douches</label>
-        <input type="number" min="0" placeholder="Nombre de douches">
-        <label>Cuisine</label>
-        <select>
-          <option>Avec cuisine</option>
-          <option>Sans cuisine</option>
-        </select>
-        <label>Étage</label>
-        <input type="text" placeholder="Exemple : rez-de-chaussée, 2e étage">
-      `;
-      break;
+  else if(type === "Terrain à vendre") {
+    html = `
+      <h2>Caractéristiques du terrain</h2>
+      ${champ("Superficie du terrain (m²)","superficie","number","Exemple : 400",true)}
+      ${choix("Type de terrain","type_terrain",[
+        "Terrain nu","Terrain clôturé","Terrain avec construction"
+      ])}
+      ${choix("Document disponible","document",[
+        "Titre foncier",
+        "Convention de vente",
+        "Attestation de recasement",
+        "Autre document",
+        "Aucun document"
+      ])}
+      ${choix("Terrain situé en angle de rue ?","angle_rue",["Non","Oui"])}
+    `;
+  }
 
-    case "Terrain à vendre":
-      html = `
-        <h2>Caractéristiques du terrain</h2>
-        <label>Superficie du terrain (m²)</label>
-        <input type="number" min="1" placeholder="Exemple : 400" required>
-        <label>Type de terrain</label>
-        <select>
-          <option>Terrain nu</option>
-          <option>Terrain clôturé</option>
-          <option>Terrain avec construction</option>
-        </select>
-        <label>Document disponible</label>
-        <select>
-          <option>Titre foncier</option>
-          <option>Convention de vente</option>
-          <option>Attestation de recasement</option>
-          <option>Autre document</option>
-          <option>Aucun document</option>
-        </select>
-        <label>Terrain situé en angle de rue ?</label>
-        <select>
-          <option>Non</option>
-          <option>Oui</option>
-        </select>
-      `;
-      break;
+  else if(type === "Boutique ou magasin") {
+    html = `
+      <h2>Caractéristiques du local commercial</h2>
+      ${champ("Superficie (m²)","superficie","number","Exemple : 30")}
+      ${choix("État du local","etat",["Neuf","Bon état","À rénover"])}
+      ${champ("Équipements","equipements","text","Toilettes, électricité...")}
+    `;
+  }
 
-    case "Boutique ou magasin":
-      html = `
-        <h2>Caractéristiques du local commercial</h2>
-        <label>Superficie (m²)</label>
-        <input type="number" min="0" placeholder="Superficie">
-        <label>État du local</label>
-        <select>
-          <option>Neuf</option>
-          <option>Bon état</option>
-          <option>À rénover</option>
-        </select>
-        <label>Équipements</label>
-        <input type="text" placeholder="Exemple : toilettes, électricité...">
-      `;
-      break;
+  else if(type === "Bureau") {
+    html = `
+      <h2>Caractéristiques du bureau</h2>
+      ${champ("Superficie (m²)","superficie","number","Exemple : 50")}
+      ${champ("Nombre de pièces","nombre_pieces","number","Exemple : 3")}
+      ${champ("Équipements","equipements","text","Climatisation, toilettes...")}
+    `;
+  }
 
-    case "Bureau":
-      html = `
-        <h2>Caractéristiques du bureau</h2>
-        <label>Superficie (m²)</label>
-        <input type="number" min="0" placeholder="Superficie">
-        <label>Nombre de pièces</label>
-        <input type="number" min="1" placeholder="Nombre de pièces">
-        <label>Équipements</label>
-        <input type="text" placeholder="Exemple : climatisation, toilettes...">
-      `;
-      break;
+  else if(type === "Autre") {
+    html = `
+      <h2>Autres caractéristiques</h2>
+      ${champ("Précisez le type de bien","autre_type","text","Type de bien")}
+      ${champ("Superficie (m²)","superficie","number","Exemple : 100")}
+    `;
+  }
 
-    case "Autre":
-      html = `
-        <h2>Autres caractéristiques</h2>
-        <label>Précisez le type de bien</label>
-        <input type="text" placeholder="Type de bien">
-        <label>Superficie (m²)</label>
-        <input type="number" min="0" placeholder="Superficie">
-      `;
-      break;
-
-    default:
-      html = "<p>Les caractéristiques du bien apparaîtront ici selon le type choisi.</p>";
+  else {
+    html = "<p>Les caractéristiques apparaîtront ici selon le type de bien choisi.</p>";
   }
 
   caracteristiques.innerHTML = html;
 }
 
 typeBien.addEventListener("change", afficherCaracteristiques);
+afficherCaracteristiques();
+
+/* LOCALISATION DU BENIN */
+
+const departement = document.getElementById("departement");
+const commune = document.getElementById("commune");
+const arrondissement = document.getElementById("arrondissement");
+const localite = document.getElementById("localite");
+
+let donnees = [];
+
+const fichier = "./localites-et-chefs-lieux-de-village-geojson.geojson.json";
+
+function remplir(select, valeurs, texte) {
+  select.innerHTML = "";
+  const premiere = document.createElement("option");
+  premiere.value = "";
+  premiere.textContent = texte;
+  select.appendChild(premiere);
+
+  valeurs.forEach(v => {
+    const option = document.createElement("option");
+    option.value = v;
+    option.textContent = v;
+    select.appendChild(option);
+  });
+}
+
+function uniques(valeurs) {
+  return [...new Set(
+    valeurs.filter(v => v !== null && v !== undefined && String(v).trim() !== "")
+      .map(v => String(v).trim())
+  )].sort((a,b) => a.localeCompare(b,"fr"));
+}
+
+/* Les vrais noms des colonnes du fichier GeoJSON */
+
+function departementFeature(f) {
+  return f.properties["Départeme"];
+}
+
+function communeFeature(f) {
+  return f.properties["Commune"];
+}
+
+function arrondissementFeature(f) {
+  return f.properties["Arrondisst"];
+}
+
+function localiteFeature(f) {
+  return f.properties["Village_Ad"] || f.properties["Nom_LOC"];
+}
+
+/* Chargement des données */
+
+fetch(fichier)
+.then(reponse => {
+  if(!reponse.ok) {
+    throw new Error("Impossible de charger le fichier géographique.");
+  }
+  return reponse.json();
+})
+.then(data => {
+  donnees = data.features || [];
+
+  const departements = uniques(
+    donnees.map(departementFeature)
+  );
+
+  remplir(
+    departement,
+    departements,
+    "-- Choisir un département --"
+  );
+})
+.catch(erreur => {
+  departement.innerHTML =
+    '<option value="">Erreur de chargement des départements</option>';
+  console.error(erreur);
+});
+
+/* Choix du département */
+
+departement.addEventListener("change", () => {
+  const dep = departement.value;
+
+  const liste = donnees.filter(
+    f => departementFeature(f) === dep
+  );
+
+  remplir(
+    commune,
+    uniques(liste.map(communeFeature)),
+    "-- Choisir une commune --"
+  );
+
+  commune.disabled = false;
+
+  remplir(arrondissement, [], "Choisir d'abord une commune");
+  remplir(localite, [], "Choisir d'abord un arrondissement");
+
+  arrondissement.disabled = true;
+  localite.disabled = true;
+});
+
+/* Choix de la commune */
+
+commune.addEventListener("change", () => {
+  const dep = departement.value;
+  const com = commune.value;
+
+  const liste = donnees.filter(f =>
+    departementFeature(f) === dep &&
+    communeFeature(f) === com
+  );
+
+  remplir(
+    arrondissement,
+    uniques(liste.map(arrondissementFeature)),
+    "-- Choisir un arrondissement --"
+  );
+
+  arrondissement.disabled = false;
+
+  remplir(localite, [], "Choisir d'abord un arrondissement");
+  localite.disabled = true;
+});
+
+/* Choix de l'arrondissement */
+
+arrondissement.addEventListener("change", () => {
+  const dep = departement.value;
+  const com = commune.value;
+  const arr = arrondissement.value;
+
+  const liste = donnees.filter(f =>
+    departementFeature(f) === dep &&
+    communeFeature(f) === com &&
+    arrondissementFeature(f) === arr
+  );
+
+  remplir(
+    localite,
+    uniques(liste.map(localiteFeature)),
+    "-- Choisir un village ou quartier --"
+  );
+
+  localite.disabled = false;
+});
+
+/* ENREGISTREMENT DANS SUPABASE */
+
+document.getElementById("formAnnonce").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const bouton = document.getElementById("bouton");
+  const message = document.getElementById("message");
+
+  bouton.disabled = true;
+  bouton.textContent = "Enregistrement en cours...";
+
+  message.style.display = "none";
+
+  const details = {};
+
+  document.querySelectorAll("[data-carac]").forEach(element => {
+    details[element.dataset.carac] = element.value;
+  });
+
+  const annonce = {
+    type_bien: typeBien.value,
+    prix: Number(document.getElementById("prix").value),
+    description:
+      document.getElementById("description").value +
+      "\n\nCaractéristiques : " +
+      JSON.stringify(details),
+    departement: departement.value,
+    commune: commune.value,
+    arrondissement: arrondissement.value,
+    localite: localite.value,
+    photos: null,
+    nom_annonceur: document.getElementById("nom").value,
+    whatsapp: document.getElementById("whatsapp").value
+  };
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("annonces")
+      .insert([annonce])
+      .select();
+
+    if(error) throw error;
+
+    message.style.display = "block";
+    message.style.background = "#e5f7e9";
+    message.style.color = "#087a43";
+    message.textContent = "Votre annonce a été enregistrée avec succès !";
+
+    this.reset();
+    afficherCaracteristiques();
+
+    remplir(commune, [], "Choisir d'abord un département");
+    remplir(arrondissement, [], "Choisir d'abord une commune");
+    remplir(localite, [], "Choisir d'abord un arrondissement");
+
+    commune.disabled = true;
+    arrondissement.disabled = true;
+    localite.disabled = true;
+
+  } catch(error) {
+    console.error(error);
+
+    message.style.display = "block";
+    message.style.background = "#ffe8e8";
+    message.style.color = "#b00020";
+    message.textContent = "Erreur : " + error.message;
+
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = "Soumettre mon annonce";
+  }
+});
+</script>
+
+</body>
+</html>
+ristiques);
 afficherCaracteristiques();
 
 /* CHARGEMENT DES LOCALITES DU BENIN */
