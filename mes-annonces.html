@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -181,6 +180,7 @@ async function chargerMesAnnonces(){
 
   if(!data || data.length === 0){
     afficherMessage("Vous n'avez pas encore publié d'annonce.");
+    window.mesAnnoncesChargees = [];
     return;
   }
 
@@ -211,6 +211,7 @@ async function chargerMesAnnonces(){
         <button onclick="changerStatut(${Number(annonce.id)})">Enregistrer le statut</button>
         <button class="secondaire" onclick="ouvrirModification(${Number(annonce.id)})">Modifier l'annonce</button>
         <a class="bouton secondaire" href="bien.html?id=${encodeURIComponent(annonce.id)}">Voir l'annonce</a>
+        <button class="danger" onclick="supprimerAnnonce(${Number(annonce.id)})">Supprimer l'annonce</button>
       </div>
     `;
 
@@ -247,6 +248,35 @@ async function changerStatut(id){
   }
 
   alert("Le statut de votre annonce a été mis à jour.");
+  chargerMesAnnonces();
+}
+
+async function supprimerAnnonce(id){
+  const annonce = (window.mesAnnoncesChargees || []).find(a => String(a.id) === String(id));
+
+  if(!annonce || !utilisateurConnecte) return;
+
+  const confirmation = confirm(
+    "Voulez-vous vraiment supprimer cette annonce ? Cette action est définitive."
+  );
+
+  if(!confirmation) return;
+
+  afficherMessage("Suppression de l'annonce en cours...");
+
+  const {error} = await supabaseClient
+    .from("annonces")
+    .delete()
+    .eq("id",id)
+    .eq("annonceur_id",utilisateurConnecte.id);
+
+  if(error){
+    alert("Erreur lors de la suppression : " + error.message);
+    chargerMesAnnonces();
+    return;
+  }
+
+  alert("Votre annonce a été supprimée avec succès.");
   chargerMesAnnonces();
 }
 
@@ -291,10 +321,10 @@ async function enregistrerModification(){
     type_bien:type,
     prix:Number(prix),
     description:description,
-    "département":document.getElementById("modDepartement").value.trim(),
+    departement:document.getElementById("modDepartement").value.trim(),
     commune:document.getElementById("modCommune").value.trim(),
     arrondissement:document.getElementById("modArrondissement").value.trim(),
-    "localité":document.getElementById("modLocalite").value.trim(),
+    localite:document.getElementById("modLocalite").value.trim(),
     nom_annonceur:document.getElementById("modNom").value.trim(),
     whatsapp:document.getElementById("modWhatsapp").value.trim()
   };
