@@ -24,14 +24,10 @@ section{padding:13px 16px}
 #annonces>h2{margin-bottom:18px}
 #listeAnnonces{display:grid;grid-template-columns:1fr;gap:18px}
 .annonce{background:white;border:1px solid #e5ebe6;border-radius:15px;overflow:hidden;box-shadow:0 4px 15px #0000000b}
-
-/* STATUT DES ANNONCES */
 .statut{display:inline-block;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:bold;margin-top:12px}
 .statut-disponible{background:#e3f5e9;color:#087a43}
 .statut-loue{background:#fff0d9;color:#a45b00}
 .statut-vendu{background:#e3edff;color:#2458a6}
-
-/* GALERIE PHOTOS */
 .galerie{background:#edf1ed;position:relative}
 .photo-principale{width:100%;height:250px;object-fit:cover;display:block;cursor:pointer}
 .galerie-compteur{position:absolute;right:12px;top:12px;background:#000000a8;color:white;padding:7px 11px;border-radius:20px;font-size:12px}
@@ -40,8 +36,6 @@ section{padding:13px 16px}
 .miniature img{width:100%;height:100%;object-fit:cover;display:block}
 .miniature.active{border-color:#087a43}
 .photo-absente{height:250px;display:flex;align-items:center;justify-content:center;color:#829087;background:#edf1ed}
-
-/* PHOTO AGRANDIE */
 .modal-photo{display:none;position:fixed;z-index:9999;inset:0;background:#000000ed;align-items:center;justify-content:center;padding:15px}
 .modal-photo.ouverte{display:flex}
 .modal-contenu{width:100%;max-width:900px;position:relative;display:flex;align-items:center;justify-content:center}
@@ -51,7 +45,6 @@ section{padding:13px 16px}
 .modal-precedent{left:8px}
 .modal-suivant{right:8px}
 .modal-compteur{position:absolute;bottom:-38px;left:0;right:0;text-align:center;color:white;font-size:13px}
-
 .contenu-annonce{padding:17px}
 .entete-annonce{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .entete-annonce h3{font-size:19px;margin:0;color:#164b38;line-height:1.4}
@@ -68,9 +61,7 @@ section{padding:13px 16px}
 .localisation p{font-size:13px;line-height:1.7;margin:0;color:#46564b}
 .annonceur{font-size:13px;color:#526257;margin-top:14px}
 .voir-details{display:block;text-align:center;background:#164b38;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:16px;font-weight:bold}
-.voir-details:active{background:#236c4d}
 .contact{display:block;text-align:center;background:#087a43;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:10px;font-weight:bold}
-.contact:active{background:#164b38}
 .categories{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .category{background:white;padding:17px 8px;text-align:center;border-radius:12px;font-weight:bold;box-shadow:0 2px 8px #00000008}
 .category p{font-size:29px;margin:4px}
@@ -80,10 +71,10 @@ section{padding:13px 16px}
 .publish button{margin-top:10px}
 footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:13px;margin-top:20px}
 #resultat{font-size:13px;color:#087a43;font-weight:bold}
+.diagnostic{background:#fff4d8;border:1px solid #e5bd69;padding:12px;border-radius:9px;margin-top:12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
 @media(min-width:700px){
 #listeAnnonces{grid-template-columns:repeat(2,minmax(0,1fr))}
-.photo-principale{height:250px}
 }
 @media(min-width:1050px){
 #listeAnnonces{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -142,6 +133,7 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <section id="annonces">
 <h2>Les annonces immobilières</h2>
 <div id="listeAnnonces">Chargement des annonces...</div>
+<div id="diagnostic" class="diagnostic" style="display:none"></div>
 </section>
 
 <section>
@@ -176,15 +168,14 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <p>© 2026 ImmoConnect - Tous droits réservés.</p>
 </footer>
 
-<!-- FENETRE POUR AGRANDIR LES PHOTOS -->
 <div class="modal-photo" id="modalPhoto" onclick="fermerSiFond(event)">
-  <div class="modal-contenu">
-    <button class="modal-fermer" onclick="fermerGalerie()" aria-label="Fermer">×</button>
-    <button class="modal-navigation modal-precedent" onclick="photoPrecedente()" aria-label="Photo précédente">‹</button>
-    <img class="modal-image" id="imageAgrandie" src="" alt="Photo agrandie du bien immobilier">
-    <button class="modal-navigation modal-suivant" onclick="photoSuivante()" aria-label="Photo suivante">›</button>
-    <div class="modal-compteur" id="compteurModal"></div>
-  </div>
+<div class="modal-contenu">
+<button class="modal-fermer" onclick="fermerGalerie()">×</button>
+<button class="modal-navigation modal-precedent" onclick="photoPrecedente()">‹</button>
+<img class="modal-image" id="imageAgrandie" src="" alt="Photo agrandie">
+<button class="modal-navigation modal-suivant" onclick="photoSuivante()">›</button>
+<div class="modal-compteur" id="compteurModal"></div>
+</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -195,7 +186,6 @@ const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 
 let toutesLesAnnonces = [];
 let supabaseClient = null;
-
 let photosModal = [];
 let indexPhotoModal = 0;
 
@@ -213,95 +203,53 @@ function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
 }
 
-/* GESTION DES STATUTS */
 function obtenirStatut(annonce) {
   const statut = normaliser(annonce.statut);
-
-  if (statut === "loué" || statut === "loue") {
-    return "Loué";
-  }
-
-  if (statut === "vendu") {
-    return "Vendu";
-  }
-
-  if (statut === "retiré" || statut === "retire") {
-    return "Retiré";
-  }
-
+  if (statut === "loué" || statut === "loue") return "Loué";
+  if (statut === "vendu") return "Vendu";
+  if (statut === "retiré" || statut === "retire") return "Retiré";
   return "Disponible";
 }
 
 function afficherStatut(annonce) {
   const statut = obtenirStatut(annonce);
-
-  if (statut === "Loué") {
-    return '<span class="statut statut-loue">🟠 Loué</span>';
-  }
-
-  if (statut === "Vendu") {
-    return '<span class="statut statut-vendu">🔵 Vendu</span>';
-  }
-
+  if (statut === "Loué") return '<span class="statut statut-loue">🟠 Loué</span>';
+  if (statut === "Vendu") return '<span class="statut statut-vendu">🔵 Vendu</span>';
   return '<span class="statut statut-disponible">🟢 Disponible</span>';
 }
 
 function analyserDescription(texte) {
-  let lignes = String(texte ?? "")
+  const lignes = String(texte ?? "")
     .replace(/\r/g, "")
     .split(/\n+/)
     .map(l => l.trim())
     .filter(Boolean);
 
-  let description = [];
-  let caracteristiques = [];
+  const description = [];
+  const caracteristiques = [];
   let dansCaracteristiques = false;
 
-  const nettoyerTitre = titre => titre
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, c => c.toUpperCase());
-
   lignes.forEach(ligne => {
-    const ligneNettoyee = ligne.replace(/^[-•]\s*/, "");
-
-    if (/^caractéristiques?\s+du\s+bien\s*:?\s*$/i.test(ligneNettoyee)) {
+    const propre = ligne.replace(/^[-•]\s*/, "");
+    if (/^caractéristiques?\s+du\s+bien\s*:?\s*$/i.test(propre)) {
       dansCaracteristiques = true;
       return;
     }
 
-    const correspondance = ligneNettoyee.match(/^([^:]+?)\s*:\s*(.*)$/);
-
-    if (correspondance && dansCaracteristiques) {
-      const titre = nettoyerTitre(correspondance[1]);
-      const valeur = correspondance[2].trim();
-
-      if (titre && valeur) {
-        caracteristiques.push({ titre, valeur });
-      }
-      return;
-    }
-
-    if (correspondance && !dansCaracteristiques &&
-        /^(catégorie chambre|categorie chambre|sanitaire|douche|équipements?|equipements?|cuisine|superficie|nombre de chambres|nombre de pièces|nombre de pieces|titre foncier|viabilisation)$/i.test(correspondance[1].trim())) {
-      dansCaracteristiques = true;
+    const match = propre.match(/^([^:]+?)\s*:\s*(.*)$/);
+    if (match && dansCaracteristiques) {
       caracteristiques.push({
-        titre: nettoyerTitre(correspondance[1]),
-        valeur: correspondance[2].trim()
+        titre: match[1].trim(),
+        valeur: match[2].trim()
       });
-      return;
-    }
-
-    if (dansCaracteristiques && !correspondance) {
+    } else if (dansCaracteristiques) {
       caracteristiques.push({
         titre: "Autres informations",
-        valeur: ligneNettoyee
+        valeur: propre
       });
-      return;
+    } else {
+      description.push(propre);
     }
-
-    description.push(ligneNettoyee);
   });
 
   return {
@@ -321,9 +269,7 @@ function recupererPhotos(annonce) {
     }
   }
 
-  if (!Array.isArray(photos)) {
-    photos = [];
-  }
+  if (!Array.isArray(photos)) photos = [];
 
   return photos.filter(p =>
     typeof p === "string" && /^https?:\/\//i.test(p)
@@ -337,9 +283,8 @@ function changerPhoto(bouton, index) {
   const photos = JSON.parse(galerie.dataset.photos || "[]");
   if (!photos[index]) return;
 
-  const image = galerie.querySelector(".photo-principale");
-  image.src = photos[index];
-  image.dataset.index = index;
+  galerie.querySelector(".photo-principale").src = photos[index];
+  galerie.querySelector(".photo-principale").dataset.index = index;
 
   galerie.querySelectorAll(".miniature").forEach((miniature, i) => {
     miniature.classList.toggle("active", i === index);
@@ -352,7 +297,6 @@ function ouvrirGalerie(image) {
 
   photosModal = JSON.parse(galerie.dataset.photos || "[]");
   indexPhotoModal = Number(image.dataset.index || 0);
-
   if (!photosModal.length) return;
 
   actualiserPhotoModal();
@@ -361,34 +305,24 @@ function ouvrirGalerie(image) {
 }
 
 function actualiserPhotoModal() {
-  const image = document.getElementById("imageAgrandie");
-  image.src = photosModal[indexPhotoModal];
-
+  document.getElementById("imageAgrandie").src = photosModal[indexPhotoModal];
   document.getElementById("compteurModal").textContent =
     (indexPhotoModal + 1) + " / " + photosModal.length;
 
   const plusieurs = photosModal.length > 1;
-
-  document.querySelector(".modal-precedent").style.display =
-    plusieurs ? "block" : "none";
-
-  document.querySelector(".modal-suivant").style.display =
-    plusieurs ? "block" : "none";
+  document.querySelector(".modal-precedent").style.display = plusieurs ? "block" : "none";
+  document.querySelector(".modal-suivant").style.display = plusieurs ? "block" : "none";
 }
 
 function photoSuivante() {
   if (!photosModal.length) return;
-
   indexPhotoModal = (indexPhotoModal + 1) % photosModal.length;
   actualiserPhotoModal();
 }
 
 function photoPrecedente() {
   if (!photosModal.length) return;
-
-  indexPhotoModal =
-    (indexPhotoModal - 1 + photosModal.length) % photosModal.length;
-
+  indexPhotoModal = (indexPhotoModal - 1 + photosModal.length) % photosModal.length;
   actualiserPhotoModal();
 }
 
@@ -398,16 +332,12 @@ function fermerGalerie() {
 }
 
 function fermerSiFond(event) {
-  if (event.target.id === "modalPhoto") {
-    fermerGalerie();
-  }
+  if (event.target.id === "modalPhoto") fermerGalerie();
 }
 
 document.addEventListener("keydown", function(event) {
   const modal = document.getElementById("modalPhoto");
-
   if (!modal.classList.contains("ouverte")) return;
-
   if (event.key === "Escape") fermerGalerie();
   if (event.key === "ArrowRight") photoSuivante();
   if (event.key === "ArrowLeft") photoPrecedente();
@@ -415,8 +345,6 @@ document.addEventListener("keydown", function(event) {
 
 function afficherAnnonces(annonces) {
   const liste = document.getElementById("listeAnnonces");
-
-  /* Les annonces retirées ne sont pas affichées publiquement */
   annonces = annonces.filter(a => obtenirStatut(a) !== "Retiré");
 
   if (!annonces.length) {
@@ -429,77 +357,51 @@ function afficherAnnonces(annonces) {
     const telephone = String(a.whatsapp || "").replace(/\D/g, "");
 
     const localisation = [
-      a.departement,
+      a.departement || a["département"],
       a.commune,
       a.arrondissement,
-      a.localite
+      a.localite || a["localité"]
     ].filter(Boolean).join(" → ");
 
     const resultatDescription = analyserDescription(a.description);
 
-    const galerieHTML = photos.length
-      ? `
-        <div class="galerie" data-photos="${securiser(JSON.stringify(photos))}">
-          <img
-            class="photo-principale"
-            src="${securiser(photos[0])}"
-            alt="Photo du bien immobilier"
-            loading="lazy"
-            data-index="0"
-            onclick="ouvrirGalerie(this)"
-          >
-
-          ${photos.length > 1
-            ? `<div class="galerie-compteur">📷 ${photos.length} photos</div>`
-            : ""
-          }
-
-          ${photos.length > 1
-            ? `
-              <div class="galerie-miniatures">
-                ${photos.map((p, index) => `
-                  <button
-                    type="button"
-                    class="miniature ${index === 0 ? "active" : ""}"
-                    onclick="changerPhoto(this, ${index})"
-                    aria-label="Afficher la photo ${index + 1}"
-                  >
-                    <img src="${securiser(p)}" alt="Miniature ${index + 1}" loading="lazy">
-                  </button>
-                `).join("")}
-              </div>
-            `
-            : ""
-          }
-        </div>
-      `
-      : `
-        <div class="photo-absente">
-          Photo non disponible
-        </div>
-      `;
-
-    const blocCaracteristiques = resultatDescription.caracteristiques.length
-      ? `
-        <div class="bloc-info">
-          <h4>🏡 Caractéristiques du bien</h4>
-          <div class="caracteristiques">
-            ${resultatDescription.caracteristiques.map(c => `
-              <div class="caracteristique">
-                <strong>${securiser(c.titre)} :</strong>
-                ${securiser(c.valeur)}
-              </div>
+    const galerieHTML = photos.length ? `
+      <div class="galerie" data-photos="${securiser(JSON.stringify(photos))}">
+        <img class="photo-principale" src="${securiser(photos[0])}"
+          alt="Photo du bien immobilier" loading="lazy" data-index="0"
+          onclick="ouvrirGalerie(this)">
+        ${photos.length > 1 ? `<div class="galerie-compteur">📷 ${photos.length} photos</div>` : ""}
+        ${photos.length > 1 ? `
+          <div class="galerie-miniatures">
+            ${photos.map((p, index) => `
+              <button type="button"
+                class="miniature ${index === 0 ? "active" : ""}"
+                onclick="changerPhoto(this, ${index})">
+                <img src="${securiser(p)}" alt="Miniature" loading="lazy">
+              </button>
             `).join("")}
           </div>
+        ` : ""}
+      </div>
+    ` : `<div class="photo-absente">Photo non disponible</div>`;
+
+    const blocCaracteristiques = resultatDescription.caracteristiques.length ? `
+      <div class="bloc-info">
+        <h4>🏡 Caractéristiques du bien</h4>
+        <div class="caracteristiques">
+          ${resultatDescription.caracteristiques.map(c => `
+            <div class="caracteristique">
+              <strong>${securiser(c.titre)} :</strong>
+              ${securiser(c.valeur)}
+            </div>
+          `).join("")}
         </div>
-      `
-      : "";
+      </div>
+    ` : "";
 
     return `
       <article class="annonce">
-
         ${galerieHTML}
-
         <div class="contenu-annonce">
           <div class="entete-annonce">
             <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
@@ -555,38 +457,40 @@ function rechercher() {
 
   const resultats = toutesLesAnnonces.filter(a => {
     const typeOK = !type || normaliser(a.type_bien).includes(type);
-    const depOK = !dep || normaliser(a.departement) === dep;
+    const depValue = a.departement || a["département"];
+    const depOK = !dep || normaliser(depValue) === dep;
 
     const lieuTexte = [
       a.commune,
       a.arrondissement,
-      a.localite
+      a.localite || a["localité"]
     ].map(normaliser).join(" ");
 
-    const lieuOK = !lieu || lieuTexte.includes(lieu);
-
-    return typeOK && depOK && lieuOK;
+    return typeOK && depOK && (!lieu || lieuTexte.includes(lieu));
   });
 
   afficherAnnonces(resultats);
 
-  const annoncesVisibles = resultats.filter(
-    a => obtenirStatut(a) !== "Retiré"
-  );
-
+  const visibles = resultats.filter(a => obtenirStatut(a) !== "Retiré");
   document.getElementById("resultat").textContent =
-    annoncesVisibles.length + " annonce(s) trouvée(s).";
+    visibles.length + " annonce(s) trouvée(s).";
 }
+</script>
 
+<script>
 async function chargerAnnonces() {
   const liste = document.getElementById("listeAnnonces");
+  const diagnostic = document.getElementById("diagnostic");
 
-  if (!window.supabase) {
-    liste.textContent = "Connexion au service des annonces indisponible. Réessayez plus tard.";
-    return;
-  }
+  liste.innerHTML = "Chargement des annonces...";
+  diagnostic.style.display = "block";
+  diagnostic.textContent = "Connexion à Supabase en cours...";
 
   try {
+    if (!window.supabase) {
+      throw new Error("La bibliothèque Supabase n'a pas été chargée.");
+    }
+
     supabaseClient = window.supabase.createClient(
       SUPABASE_URL,
       SUPABASE_KEY
@@ -594,20 +498,36 @@ async function chargerAnnonces() {
 
     const { data, error } = await supabaseClient
       .from("annonces")
-      .select("*");
+      .select("*")
+      .order("id", { ascending: false });
 
     if (error) {
       console.error("Erreur Supabase :", error);
-      liste.textContent = "Impossible de charger les annonces. Vérification de la connexion nécessaire.";
+      liste.innerHTML = "<p>Impossible de charger les annonces.</p>";
+      diagnostic.textContent =
+        "Erreur Supabase : " + error.message;
       return;
     }
 
     toutesLesAnnonces = data || [];
+
+    diagnostic.textContent =
+      "Connexion réussie. " +
+      toutesLesAnnonces.length +
+      " annonce(s) reçue(s) depuis Supabase.";
+
     afficherAnnonces(toutesLesAnnonces);
 
+    if (toutesLesAnnonces.length === 0) {
+      diagnostic.textContent =
+        "Connexion réussie, mais Supabase n'a renvoyé aucune annonce.";
+    }
+
   } catch (erreur) {
-    console.error(erreur);
-    liste.textContent = "Une erreur est survenue pendant le chargement des annonces.";
+    console.error("Erreur de chargement :", erreur);
+    liste.innerHTML = "<p>Une erreur est survenue pendant le chargement.</p>";
+    diagnostic.textContent =
+      "Détail de l'erreur : " + erreur.message;
   }
 }
 
