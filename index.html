@@ -25,6 +25,12 @@ section{padding:13px 16px}
 #listeAnnonces{display:grid;grid-template-columns:1fr;gap:18px}
 .annonce{background:white;border:1px solid #e5ebe6;border-radius:15px;overflow:hidden;box-shadow:0 4px 15px #0000000b}
 
+/* STATUT DES ANNONCES */
+.statut{display:inline-block;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:bold;margin-top:12px}
+.statut-disponible{background:#e3f5e9;color:#087a43}
+.statut-loue{background:#fff0d9;color:#a45b00}
+.statut-vendu{background:#e3edff;color:#2458a6}
+
 /* GALERIE PHOTOS */
 .galerie{background:#edf1ed;position:relative}
 .photo-principale{width:100%;height:250px;object-fit:cover;display:block;cursor:pointer}
@@ -134,7 +140,7 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 </div>
 
 <section id="annonces">
-<h2>Les biens disponibles</h2>
+<h2>Les annonces immobilières</h2>
 <div id="listeAnnonces">Chargement des annonces...</div>
 </section>
 
@@ -205,6 +211,39 @@ function securiser(texte) {
 
 function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
+}
+
+/* GESTION DES STATUTS */
+function obtenirStatut(annonce) {
+  const statut = normaliser(annonce.statut);
+
+  if (statut === "loué" || statut === "loue") {
+    return "Loué";
+  }
+
+  if (statut === "vendu") {
+    return "Vendu";
+  }
+
+  if (statut === "retiré" || statut === "retire") {
+    return "Retiré";
+  }
+
+  return "Disponible";
+}
+
+function afficherStatut(annonce) {
+  const statut = obtenirStatut(annonce);
+
+  if (statut === "Loué") {
+    return '<span class="statut statut-loue">🟠 Loué</span>';
+  }
+
+  if (statut === "Vendu") {
+    return '<span class="statut statut-vendu">🔵 Vendu</span>';
+  }
+
+  return '<span class="statut statut-disponible">🟢 Disponible</span>';
 }
 
 function analyserDescription(texte) {
@@ -377,6 +416,9 @@ document.addEventListener("keydown", function(event) {
 function afficherAnnonces(annonces) {
   const liste = document.getElementById("listeAnnonces");
 
+  /* Les annonces retirées ne sont pas affichées publiquement */
+  annonces = annonces.filter(a => obtenirStatut(a) !== "Retiré");
+
   if (!annonces.length) {
     liste.innerHTML = "<p>Aucune annonce disponible pour le moment.</p>";
     return;
@@ -463,6 +505,8 @@ function afficherAnnonces(annonces) {
             <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
           </div>
 
+          ${afficherStatut(a)}
+
           <div class="prix">
             ${securiser(a.prix || "Prix à préciser")} FCFA
             <small>${String(a.type_bien || "").toLowerCase().includes("louer") ? "/ mois" : ""}</small>
@@ -526,8 +570,12 @@ function rechercher() {
 
   afficherAnnonces(resultats);
 
+  const annoncesVisibles = resultats.filter(
+    a => obtenirStatut(a) !== "Retiré"
+  );
+
   document.getElementById("resultat").textContent =
-    resultats.length + " annonce(s) trouvée(s).";
+    annoncesVisibles.length + " annonce(s) trouvée(s).";
 }
 
 async function chargerAnnonces() {
