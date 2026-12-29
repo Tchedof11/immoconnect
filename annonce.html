@@ -33,6 +33,12 @@ footer{text-align:center;padding:20px;color:#666;font-size:13px}
 #etatCompte{padding:12px;background:#e5f7e9;color:#087a43;border-radius:7px;margin-bottom:15px}
 .liensCompte{display:flex;gap:10px}
 .liensCompte button{flex:1}
+#zoneMesAnnonces{display:none;margin-top:22px;padding-top:15px;border-top:1px solid #d8e8dc}
+.annonce-perso{padding:14px;margin-top:12px;border:1px solid #d8e8dc;border-radius:9px;background:white}
+.annonce-perso h3{margin:0 0 10px;color:#087a43}
+.annonce-perso p{margin:7px 0;font-size:14px}
+.statut-perso{display:inline-block;padding:5px 10px;border-radius:20px;background:#e5f7e9;color:#087a43;font-size:13px;font-weight:bold}
+.lien-detail{display:block;text-align:center;margin-top:12px;padding:11px;background:#087a43;color:white;text-decoration:none;border-radius:7px;font-weight:bold}
 </style>
 </head>
 
@@ -44,8 +50,6 @@ footer{text-align:center;padding:20px;color:#666;font-size:13px}
 </header>
 
 <main>
-
-<!-- ESPACE COMPTE ANNONCEUR -->
 
 <section id="compte">
 <h2>Espace annonceur</h2>
@@ -83,11 +87,23 @@ Choisissez un mot de passe personnel et ne le communiquez à personne.
 <div id="connecte" style="display:none">
 <p>Votre compte est connecté.</p>
 <p id="nomConnecte"></p>
-<button type="button" class="secondaire" onclick="deconnecter()">Se déconnecter</button>
+
+<button type="button" class="secondaire" onclick="afficherMesAnnonces()">
+Voir mes annonces
+</button>
+
+<button type="button" class="secondaire" onclick="deconnecter()">
+Se déconnecter
+</button>
 </div>
+
+<section id="zoneMesAnnonces">
+<h2>Mes annonces</h2>
+<p id="nombreMesAnnonces">Chargement de vos annonces...</p>
+<div id="listeMesAnnonces"></div>
 </section>
 
-<!-- FORMULAIRE DE PUBLICATION -->
+</section>
 
 <section id="zoneAnnonce">
 
@@ -187,6 +203,101 @@ const supabaseClient = window.supabase.createClient(
 
 let utilisateurConnecte = null;
 let modeCompte = "inscription";
+
+/* OUTIL DE SECURITE POUR AFFICHER LE TEXTE */
+
+function echapperTexte(texte){
+  return String(texte ?? "").replace(/[&<>"']/g,caractere=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[caractere]);
+}
+
+/* MES ANNONCES */
+
+async function chargerMesAnnonces(){
+
+  const zone = document.getElementById("zoneMesAnnonces");
+  const liste = document.getElementById("listeMesAnnonces");
+  const nombre = document.getElementById("nombreMesAnnonces");
+
+  if(!utilisateurConnecte){
+    nombre.textContent = "Connectez-vous pour voir vos annonces.";
+    liste.innerHTML = "";
+    return;
+  }
+
+  zone.style.display = "block";
+  nombre.textContent = "Chargement de vos annonces...";
+  liste.innerHTML = "";
+
+  try{
+
+    const {data,error} = await supabaseClient
+      .from("annonces")
+      .select("*")
+      .eq("annonceur_id",utilisateurConnecte.id)
+      .order("id",{ascending:false});
+
+    if(error) throw error;
+
+    if(!data || data.length===0){
+      nombre.textContent = "Vous n'avez pas encore publié d'annonce.";
+      liste.innerHTML = "";
+      return;
+    }
+
+    nombre.textContent =
+      data.length + " annonce(s) publiée(s) par votre compte.";
+
+    liste.innerHTML = data.map(annonce=>{
+
+      const dep = annonce["département"] || annonce.departement || "";
+      const loc = annonce["localité"] || annonce.localite || "";
+
+      const statut = annonce.statut || "Disponible";
+
+      const prix = Number(annonce.prix || 0).toLocaleString("fr-FR");
+
+      return `
+        <div class="annonce-perso">
+          <h3>${echapperTexte(annonce.type_bien)}</h3>
+
+          <p><strong>Prix :</strong> ${prix} FCFA</p>
+
+          <p><strong>Localisation :</strong>
+          ${echapperTexte(loc)},
+          ${echapperTexte(annonce.arrondissement)},
+          ${echapperTexte(annonce.commune)},
+          ${echapperTexte(dep)}</p>
+
+          <p><strong>Statut :</strong>
+          <span class="statut-perso">${echapperTexte(statut)}</span></p>
+
+          <a class="lien-detail" href="bien.html?id=${encodeURIComponent(annonce.id)}">
+            Voir les détails du bien
+          </a>
+        </div>
+      `;
+
+    }).join("");
+
+  }catch(erreur){
+
+    console.error("Erreur Mes annonces :",erreur);
+    nombre.textContent = "Impossible de charger vos annonces : "+erreur.message;
+
+  }
+}
+
+function afficherMesAnnonces(){
+  const zone = document.getElementById("zoneMesAnnonces");
+  zone.style.display = "block";
+  chargerMesAnnonces();
+}
 
 /* GESTION DU COMPTE */
 
@@ -321,6 +432,8 @@ async function mettreAJourCompte(session){
   document.getElementById("etatCompte").textContent =
     "Vous êtes connecté. Vous pouvez maintenant publier une annonce.";
 
+  await chargerMesAnnonces();
+
 }
 
 async function verifierSession(){
@@ -352,6 +465,7 @@ async function deconnecter(){
   document.getElementById("connecte").style.display = "none";
   document.getElementById("formulaireCompte").style.display = "block";
   document.getElementById("zoneAnnonce").style.display = "none";
+  document.getElementById("zoneMesAnnonces").style.display = "none";
   document.getElementById("etatCompte").textContent =
     "Vous êtes déconnecté. Connectez-vous pour publier une annonce.";
 
@@ -370,6 +484,7 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
     document.getElementById("connecte").style.display = "none";
     document.getElementById("formulaireCompte").style.display = "block";
     document.getElementById("zoneAnnonce").style.display = "none";
+    document.getElementById("zoneMesAnnonces").style.display = "none";
   }
 });
 
@@ -796,6 +911,8 @@ document.getElementById("formAnnonce").addEventListener("submit",async function(
 
     document.getElementById("whatsapp").value=
       (utilisateurConnecte.phone||"").replace("+","");
+
+    await chargerMesAnnonces();
 
   }catch(erreur){
 
