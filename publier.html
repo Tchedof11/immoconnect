@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Publier une annonce - ImmoConnect</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f4f7f4;color:#222}
@@ -14,7 +13,7 @@ header h1{margin:0 0 7px}
 header p{margin:0}
 main{max-width:760px;margin:20px auto;padding:0 12px}
 .card{background:white;padding:20px;border-radius:13px;box-shadow:0 3px 12px #00000012}
-h2{color:#087a43;margin-top:0}
+h2{color:#087a43;margin-top:20px}
 label{display:block;font-weight:bold;margin:15px 0 7px}
 input,select,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px;background:white}
 textarea{min-height:110px;resize:vertical}
@@ -26,16 +25,15 @@ button{border:0;border-radius:8px;padding:13px 18px;font-size:15px;font-weight:b
 .checks label{font-weight:normal;margin:5px 0;display:flex;align-items:center;gap:6px}
 .checks input{width:auto}
 .note{font-size:13px;color:#666;line-height:1.5}
+#caracteristiques{background:#f7faf7;padding:12px;border-radius:9px;margin-top:15px}
 #message{margin-top:15px;padding:12px;border-radius:8px;display:none}
 .success{background:#e3f6e9;color:#126b36}
 .error{background:#ffe8e8;color:#a00000}
 #formulaire{display:none}
 #chargement{text-align:center;padding:25px}
-#caracteristiques{background:#f7faf7;padding:12px;border-radius:9px;margin-top:15px}
 footer{text-align:center;color:#777;padding:25px;font-size:13px}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -45,13 +43,9 @@ footer{text-align:center;color:#777;padding:25px;font-size:13px}
 
 <main>
 <div class="card">
-
-<div id="chargement">
-Vérification de votre connexion...
-</div>
+<div id="chargement">Vérification de votre connexion...</div>
 
 <div id="formulaire">
-
 <h2>Décrivez votre bien immobilier</h2>
 <p class="note">Remplissez les informations ci-dessous pour publier votre annonce.</p>
 
@@ -82,12 +76,12 @@ Vérification de votre connexion...
 
 <div class="field">
 <label for="prix">Prix en FCFA *</label>
-<input id="prix" type="number" min="1" placeholder="Exemple : 25000" required>
+<input id="prix" type="number" min="1" required placeholder="Exemple : 25000">
 </div>
 
 <div class="field">
 <label for="description">Description du bien *</label>
-<textarea id="description" required placeholder="Décrivez votre bien, son état, ses avantages et les conditions de location ou de vente..."></textarea>
+<textarea id="description" required placeholder="Décrivez votre bien, son état et ses avantages..."></textarea>
 </div>
 
 <h2>Localisation du bien</h2>
@@ -95,7 +89,7 @@ Vérification de votre connexion...
 <div class="field">
 <label for="departement">Département *</label>
 <select id="departement" required>
-<option value="">Chargement des départements...</option>
+<option value="">Chargement...</option>
 </select>
 </div>
 
@@ -121,16 +115,14 @@ Vérification de votre connexion...
 </div>
 
 <h2>Photos du bien</h2>
-
 <div class="field">
 <label for="photos">Ajouter les photos *</label>
 <input id="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
-<p class="note">Maximum 10 photos. Chaque photo doit peser 5 Mo maximum. Formats acceptés : JPG, PNG, WEBP et GIF.</p>
+<p class="note">Maximum 10 photos, 5 Mo par photo.</p>
 <p id="photoInfo" class="note"></p>
 </div>
 
 <h2>Informations de l'annonceur</h2>
-
 <div class="field">
 <label for="nom_annonceur">Votre nom *</label>
 <input id="nom_annonceur" type="text" required placeholder="Votre nom et prénom">
@@ -139,11 +131,9 @@ Vérification de votre connexion...
 <div class="field">
 <label for="whatsapp">Numéro WhatsApp *</label>
 <input id="whatsapp" type="tel" required placeholder="Exemple : 229XXXXXXXX">
-<p class="note">Indiquez votre numéro avec l'indicatif du pays, sans le signe +.</p>
 </div>
 
 <button class="primary" id="publierBtn" type="submit">Publier mon annonce</button>
-
 </form>
 
 <div id="message"></div>
@@ -151,173 +141,116 @@ Vérification de votre connexion...
 <button class="secondary" onclick="location.href='annonce.html'">
 Retour à l'espace annonceur
 </button>
-
 </div>
 </div>
 </main>
 
-<footer>
-ImmoConnect — Votre logement, plus facilement.
-</footer>
+<footer>ImmoConnect — Votre logement, plus facilement.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
-const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
+const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 
-const supabaseClient = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let utilisateurConnecte = null;
-let donneesLocalites = [];
+let utilisateurConnecte=null;
+let donneesLocalites=[];
 
-const formulaire = document.getElementById("annonceForm");
-const typeBien = document.getElementById("type_bien");
-const champsCaracteristiques = document.getElementById("champsCaracteristiques");
-const message = document.getElementById("message");
-const boutonPublier = document.getElementById("publierBtn");
+const formulaire=document.getElementById("annonceForm");
+const typeBien=document.getElementById("type_bien");
+const champsCaracteristiques=document.getElementById("champsCaracteristiques");
+const message=document.getElementById("message");
+const boutonPublier=document.getElementById("publierBtn");
 
-function afficherMessage(texte, type){
-message.textContent = texte;
-message.className = type;
-message.style.display = "block";
+function afficherMessage(texte,type){
+message.textContent=texte;
+message.className=type;
+message.style.display="block";
 }
 
-function ajouterChamp(label, nom, type="text", placeholder=""){
-const div = document.createElement("div");
-div.className = "field";
-
-const etiquette = document.createElement("label");
-etiquette.textContent = label;
-
-const input = document.createElement("input");
-input.type = type;
-input.name = nom;
-input.placeholder = placeholder;
-
-div.appendChild(etiquette);
-div.appendChild(input);
-
+function ajouterChamp(label,nom,type="text",placeholder=""){
+const div=document.createElement("div");
+div.className="field";
+const etiquette=document.createElement("label");
+etiquette.textContent=label;
+const input=document.createElement("input");
+input.type=type;
+input.name=nom;
+input.placeholder=placeholder;
+div.append(etiquette,input);
 return div;
 }
 
-function ajouterSelect(label, nom, options){
-const div = document.createElement("div");
-div.className = "field";
-
-const etiquette = document.createElement("label");
-etiquette.textContent = label;
-
-const select = document.createElement("select");
-select.name = nom;
-
-const premier = document.createElement("option");
-premier.value = "";
-premier.textContent = "Choisir";
+function ajouterSelect(label,nom,options){
+const div=document.createElement("div");
+div.className="field";
+const etiquette=document.createElement("label");
+etiquette.textContent=label;
+const select=document.createElement("select");
+select.name=nom;
+const premier=document.createElement("option");
+premier.value="";
+premier.textContent="Choisir";
 select.appendChild(premier);
-
 options.forEach(option=>{
-const o = document.createElement("option");
-o.value = option;
-o.textContent = option;
+const o=document.createElement("option");
+o.value=option;
+o.textContent=option;
 select.appendChild(o);
 });
-
-div.appendChild(etiquette);
-div.appendChild(select);
-
+div.append(etiquette,select);
 return div;
 }
 
-function ajouterCases(label, nom, options){
-const div = document.createElement("div");
-div.className = "field";
-
-const titre = document.createElement("label");
-titre.textContent = label;
+function ajouterCases(label,nom,options){
+const div=document.createElement("div");
+div.className="field";
+const titre=document.createElement("label");
+titre.textContent=label;
 div.appendChild(titre);
-
-const groupe = document.createElement("div");
-groupe.className = "checks";
-
+const groupe=document.createElement("div");
+groupe.className="checks";
 options.forEach(option=>{
-const etiquette = document.createElement("label");
-const input = document.createElement("input");
-
-input.type = "checkbox";
-input.name = nom;
-input.value = option;
-
-etiquette.appendChild(input);
-etiquette.appendChild(document.createTextNode(option));
+const etiquette=document.createElement("label");
+const input=document.createElement("input");
+input.type="checkbox";
+input.name=nom;
+input.value=option;
+etiquette.append(input,document.createTextNode(option));
 groupe.appendChild(etiquette);
 });
-
 div.appendChild(groupe);
 return div;
 }
 
 function ajouterCaracteristiques(){
-const type = typeBien.value;
-champsCaracteristiques.innerHTML = "";
-
+const type=typeBien.value;
+champsCaracteristiques.innerHTML="";
 if(!type){
-champsCaracteristiques.innerHTML = '<p class="note">Choisissez d’abord le type de bien.</p>';
+champsCaracteristiques.innerHTML='<p class="note">Choisissez d’abord le type de bien.</p>';
 return;
 }
 
-if(type === "Chambre à louer"){
-champsCaracteristiques.appendChild(ajouterSelect(
-"Catégorie de chambre",
-"categorie",
-[
-"Chambre ordinaire",
-"Chambre-salon",
-"Chambre-salon sanitaire",
-"Chambre-salon sanitaire-cuisine",
-"Studio",
-"Entrée personnelle",
-"Autre catégorie"
-]
-));
-
-champsCaracteristiques.appendChild(ajouterCases(
-"Douche",
-"douche",
-["Douche interne","Douche externe"]
-));
-
-champsCaracteristiques.appendChild(ajouterCases(
-"Équipements",
-"equipements",
-["Eau courante","Électricité","Compteur personnel","Placard","Ventilateur","Climatisation","Parking"]
-));
+if(type==="Chambre à louer"){
+champsCaracteristiques.appendChild(ajouterSelect("Catégorie de chambre","categorie",[
+"Chambre ordinaire","Chambre-salon","Chambre-salon sanitaire",
+"Chambre-salon sanitaire-cuisine","Studio","Entrée personnelle","Autre catégorie"
+]));
+champsCaracteristiques.appendChild(ajouterCases("Douche","douche",["Douche interne","Douche externe"]));
+champsCaracteristiques.appendChild(ajouterCases("Équipements","equipements",[
+"Eau courante","Électricité","Compteur personnel","Placard","Ventilateur","Climatisation","Parking"
+]));
 }
-
 else if(type.includes("Maison")){
-champsCaracteristiques.appendChild(ajouterChamp("Nombre de chambres","chambres","number","Exemple : 3"));
-champsCaracteristiques.appendChild(ajouterChamp("Nombre de salons","salons","number","Exemple : 1"));
-champsCaracteristiques.appendChild(ajouterChamp("Nombre de cuisines","cuisines","number","Exemple : 1"));
-champsCaracteristiques.appendChild(ajouterChamp("Nombre de douches","douches","number","Exemple : 2"));
-
-champsCaracteristiques.appendChild(ajouterSelect(
-"Type de douche",
-"type_douche",
-["Interne","Externe","Interne et externe"]
-));
-
+champsCaracteristiques.appendChild(ajouterChamp("Nombre de chambres","chambres","number"));
+champsCaracteristiques.appendChild(ajouterChamp("Nombre de salons","salons","number"));
+champsCaracteristiques.appendChild(ajouterChamp("Nombre de cuisines","cuisines","number"));
+champsCaracteristiques.appendChild(ajouterChamp("Nombre de douches","douches","number"));
+champsCaracteristiques.appendChild(ajouterSelect("Type de douche","type_douche",["Interne","Externe","Interne et externe"]));
 champsCaracteristiques.appendChild(ajouterChamp("Surface du terrain","surface","text","Exemple : 300 m²"));
-
-champsCaracteristiques.appendChild(ajouterSelect(
-"État du bien",
-"etat",
-["Neuf","Bon état","À rénover","En construction"]
-));
+champsCaracteristiques.appendChild(ajouterSelect("État du bien","etat",["Neuf","Bon état","À rénover","En construction"]));
 }
-
 else if(type.includes("Appartement")){
 champsCaracteristiques.appendChild(ajouterChamp("Nombre de chambres","chambres","number"));
 champsCaracteristiques.appendChild(ajouterChamp("Nombre de salons","salons","number"));
@@ -325,337 +258,219 @@ champsCaracteristiques.appendChild(ajouterChamp("Nombre de cuisines","cuisines",
 champsCaracteristiques.appendChild(ajouterChamp("Nombre de douches","douches","number"));
 champsCaracteristiques.appendChild(ajouterChamp("Étage de l'appartement","etage","text","Exemple : 2e étage"));
 champsCaracteristiques.appendChild(ajouterChamp("Nombre total d'étages du bâtiment","total_etages","number"));
-
-champsCaracteristiques.appendChild(ajouterSelect(
-"Douche",
-"type_douche",
-["Interne","Externe"]
-));
+champsCaracteristiques.appendChild(ajouterSelect("Douche","type_douche",["Interne","Externe"]));
 }
-
-else if(type === "Terrain à vendre"){
+else if(type==="Terrain à vendre"){
 champsCaracteristiques.appendChild(ajouterChamp("Surface du terrain","surface","text","Exemple : 400 m²"));
-
-champsCaracteristiques.appendChild(ajouterSelect(
-"Type de terrain",
-"type_terrain",
-["Lotissement","Terrain recasé","Terrain rural","Autre"]
-));
-
-champsCaracteristiques.appendChild(ajouterSelect(
-"Document disponible",
-"document",
-["Titre foncier","Convention de vente","Attestation de recasement","Autre document","Aucun document"]
-));
-
-champsCaracteristiques.appendChild(ajouterSelect(
-"Situation du terrain",
-"situation",
-["Terrain d'angle","Terrain ordinaire"]
-));
+champsCaracteristiques.appendChild(ajouterSelect("Type de terrain","type_terrain",[
+"Lotissement","Terrain recasé","Terrain rural","Autre"
+]));
+champsCaracteristiques.appendChild(ajouterSelect("Document disponible","document",[
+"Titre foncier","Convention de vente","Attestation de recasement","Autre document","Aucun document"
+]));
+champsCaracteristiques.appendChild(ajouterSelect("Situation du terrain","situation",[
+"Terrain d'angle","Terrain ordinaire"
+]));
 }
-
-else if(type === "Boutique ou magasin"){
+else if(type==="Boutique ou magasin"){
 champsCaracteristiques.appendChild(ajouterChamp("Surface","surface","text","Exemple : 20 m²"));
-champsCaracteristiques.appendChild(ajouterSelect(
-"État",
-"etat",
-["Neuf","Bon état","À rénover"]
-));
-champsCaracteristiques.appendChild(ajouterCases(
-"Équipements",
-"equipements",
-["Électricité","Eau","Toilettes","Rideau métallique"]
-));
+champsCaracteristiques.appendChild(ajouterSelect("État","etat",["Neuf","Bon état","À rénover"]));
+champsCaracteristiques.appendChild(ajouterCases("Équipements","equipements",[
+"Électricité","Eau","Toilettes","Rideau métallique"
+]));
 }
-
-else if(type === "Bureau"){
+else if(type==="Bureau"){
 champsCaracteristiques.appendChild(ajouterChamp("Surface","surface","text","Exemple : 30 m²"));
 champsCaracteristiques.appendChild(ajouterChamp("Nombre de pièces","pieces","number"));
-champsCaracteristiques.appendChild(ajouterCases(
-"Équipements",
-"equipements",
-["Électricité","Climatisation","Eau","Toilettes","Parking"]
-));
+champsCaracteristiques.appendChild(ajouterCases("Équipements","equipements",[
+"Électricité","Climatisation","Eau","Toilettes","Parking"
+]));
 }
-
 else{
-champsCaracteristiques.appendChild(ajouterChamp(
-"Précisez le type de bien",
-"autre_type",
-"text",
-"Description du type de bien"
-));
-champsCaracteristiques.appendChild(ajouterChamp(
-"Surface",
-"surface",
-"text",
-"Exemple : 50 m²"
-));
+champsCaracteristiques.appendChild(ajouterChamp("Précisez le type de bien","autre_type"));
+champsCaracteristiques.appendChild(ajouterChamp("Surface","surface","text","Exemple : 50 m²"));
 }
 }
 
-typeBien.addEventListener("change", ajouterCaracteristiques);
+typeBien.addEventListener("change",ajouterCaracteristiques);
 
 function valeurChamp(nom){
-const element = champsCaracteristiques.querySelector('[name="'+nom+'"]');
-return element ? element.value.trim() : "";
+const element=champsCaracteristiques.querySelector('[name="'+nom+'"]');
+return element?element.value.trim():"";
 }
 
 function valeursCases(nom){
-return [...champsCaracteristiques.querySelectorAll('input[name="'+nom+'"]:checked')]
-.map(input=>input.value);
+return [...champsCaracteristiques.querySelectorAll('input[name="'+nom+'"]:checked')].map(i=>i.value);
 }
 
 function construireCaracteristiques(){
-const lignes = [];
-
-const noms = {
-categorie:"Catégorie",
-chambres:"Nombre de chambres",
-salons:"Nombre de salons",
-cuisines:"Nombre de cuisines",
-douches:"Nombre de douches",
-type_douche:"Type de douche",
-surface:"Surface",
-etat:"État",
-etage:"Étage",
-total_etages:"Nombre total d'étages",
-type_terrain:"Type de terrain",
-document:"Document",
-situation:"Situation",
-pieces:"Nombre de pièces",
-autre_type:"Type de bien"
+const lignes=[];
+const noms={
+categorie:"Catégorie",chambres:"Nombre de chambres",salons:"Nombre de salons",
+cuisines:"Nombre de cuisines",douches:"Nombre de douches",type_douche:"Type de douche",
+surface:"Surface",etat:"État",etage:"Étage",total_etages:"Nombre total d'étages",
+type_terrain:"Type de terrain",document:"Document",situation:"Situation",
+pieces:"Nombre de pièces",autre_type:"Type de bien"
 };
-
 Object.keys(noms).forEach(nom=>{
-const valeur = valeurChamp(nom);
+const valeur=valeurChamp(nom);
 if(valeur) lignes.push(noms[nom]+" : "+valeur);
 });
-
 ["douche","equipements"].forEach(nom=>{
-const valeurs = valeursCases(nom);
-if(valeurs.length){
-const titre = nom === "douche" ? "Douche" : "Équipements";
-lignes.push(titre+" : "+valeurs.join(", "));
-}
+const valeurs=valeursCases(nom);
+if(valeurs.length) lignes.push((nom==="douche"?"Douche":"Équipements")+" : "+valeurs.join(", "));
 });
-
-return lignes.length
-? "\n\nCARACTÉRISTIQUES DU BIEN\n"+lignes.join("\n")
-: "";
+return lignes.length?"\n\nCARACTÉRISTIQUES DU BIEN\n"+lignes.join("\n"):"";
 }
 
 async function verifierConnexion(){
 try{
-const {data,error} = await supabaseClient.auth.getSession();
-
+const {data,error}=await supabaseClient.auth.getSession();
 if(error) throw error;
-
 if(!data.session){
-document.getElementById("chargement").innerHTML =
+document.getElementById("chargement").innerHTML=
 "Vous devez être connecté pour publier une annonce.<br><br><button class='secondary' onclick=\"location.href='annonce.html'\">Aller à mon espace annonceur</button>";
 return;
 }
-
-utilisateurConnecte = data.session.user;
-
-document.getElementById("chargement").style.display = "none";
-document.getElementById("formulaire").style.display = "block";
-
+utilisateurConnecte=data.session.user;
+document.getElementById("chargement").style.display="none";
+document.getElementById("formulaire").style.display="block";
 }catch(erreur){
-document.getElementById("chargement").textContent =
-"Impossible de vérifier votre connexion. Vérifiez votre connexion Internet et rechargez la page.";
+document.getElementById("chargement").textContent="Impossible de vérifier votre connexion. Vérifiez votre connexion Internet et rechargez la page.";
 console.error(erreur);
 }
 }
 
 async function chargerLocalites(){
-const departement = document.getElementById("departement");
-
+const departement=document.getElementById("departement");
 try{
-const reponse = await fetch("./localites-et-chefs-lieux-de-village-geojson.geojson.json");
-
+const reponse=await fetch("./localites-et-chefs-lieux-de-village-geojson.geojson.json");
 if(!reponse.ok) throw new Error("Fichier des localités introuvable");
-
-const geojson = await reponse.json();
-donneesLocalites = geojson.features.map(f=>f.properties);
-
-const departements = [...new Set(
-donneesLocalites.map(p=>p["Départeme"]).filter(Boolean)
-)].sort();
-
-departement.innerHTML = '<option value="">Choisir un département</option>';
-
+const geojson=await reponse.json();
+donneesLocalites=geojson.features.map(f=>f.properties);
+const departements=[...new Set(donneesLocalites.map(p=>p["Départeme"]).filter(Boolean))].sort();
+departement.innerHTML='<option value="">Choisir un département</option>';
 departements.forEach(nom=>{
-const option = document.createElement("option");
-option.value = nom;
-option.textContent = nom;
+const option=document.createElement("option");
+option.value=nom;
+option.textContent=nom;
 departement.appendChild(option);
 });
-
 }catch(erreur){
-departement.innerHTML = '<option value="">Erreur de chargement</option>';
-afficherMessage("Impossible de charger les localités. Rechargez la page.", "error");
+departement.innerHTML='<option value="">Erreur de chargement</option>';
+afficherMessage("Impossible de charger les localités. Rechargez la page.","error");
 console.error(erreur);
 }
 }
 
-function remplirSelect(id, valeurs, texte){
-const select = document.getElementById(id);
-select.innerHTML = '<option value="">'+texte+'</option>';
-
+function remplirSelect(id,valeurs,texte){
+const select=document.getElementById(id);
+select.innerHTML='<option value="">'+texte+'</option>';
 [...new Set(valeurs.filter(Boolean))].sort().forEach(valeur=>{
-const option = document.createElement("option");
-option.value = valeur;
-option.textContent = valeur;
+const option=document.createElement("option");
+option.value=valeur;
+option.textContent=valeur;
 select.appendChild(option);
 });
-
-select.disabled = false;
+select.disabled=false;
 }
 
-document.getElementById("departement").addEventListener("change", function(){
-const departement = this.value;
-
-const lignes = donneesLocalites.filter(p=>p["Départeme"] === departement);
-
-remplirSelect("commune", lignes.map(p=>p["Commune"]), "Choisir une commune");
-
-document.getElementById("arrondissement").innerHTML = '<option value="">Choisir un arrondissement</option>';
-document.getElementById("arrondissement").disabled = true;
-
-document.getElementById("localite").innerHTML = '<option value="">Choisir un village ou quartier</option>';
-document.getElementById("localite").disabled = true;
+document.getElementById("departement").addEventListener("change",function(){
+const lignes=donneesLocalites.filter(p=>p["Départeme"]===this.value);
+remplirSelect("commune",lignes.map(p=>p["Commune"]),"Choisir une commune");
+document.getElementById("arrondissement").innerHTML='<option value="">Choisir un arrondissement</option>';
+document.getElementById("arrondissement").disabled=true;
+document.getElementById("localite").innerHTML='<option value="">Choisir un village ou quartier</option>';
+document.getElementById("localite").disabled=true;
 });
 
-document.getElementById("commune").addEventListener("change", function(){
-const departement = document.getElementById("departement").value;
-const commune = this.value;
+document.getElementById("commune").addEventListener("change",function(){
+const dep=document.getElementById("departement").value;
+const lignes=donneesLocalites.filter(p=>p["Départeme"]===dep&&p["Commune"]===this.value);
+remplirSelect("arrondissement",lignes.map(p=>p["Arrondisst"]),"Choisir un arrondissement");
+document.getElementById("localite").innerHTML='<option value="">Choisir un village ou quartier</option>';
+document.getElementById("localite").disabled=true;
+});
 
-const lignes = donneesLocalites.filter(p=>
-p["Départeme"] === departement && p["Commune"] === commune
+document.getElementById("arrondissement").addEventListener("change",function(){
+const dep=document.getElementById("departement").value;
+const com=document.getElementById("commune").value;
+const lignes=donneesLocalites.filter(p=>
+p["Départeme"]===dep&&p["Commune"]===com&&p["Arrondisst"]===this.value
 );
-
-remplirSelect("arrondissement", lignes.map(p=>p["Arrondisst"]), "Choisir un arrondissement");
-
-document.getElementById("localite").innerHTML = '<option value="">Choisir un village ou quartier</option>';
-document.getElementById("localite").disabled = true;
+remplirSelect("localite",lignes.map(p=>p["Village_Ad"]),"Choisir un village ou quartier");
 });
 
-document.getElementById("arrondissement").addEventListener("change", function(){
-const departement = document.getElementById("departement").value;
-const commune = document.getElementById("commune").value;
-const arrondissement = this.value;
-
-const lignes = donneesLocalites.filter(p=>
-p["Départeme"] === departement &&
-p["Commune"] === commune &&
-p["Arrondisst"] === arrondissement
-);
-
-remplirSelect("localite", lignes.map(p=>p["Village_Ad"]), "Choisir un village ou quartier");
-});
-
-document.getElementById("photos").addEventListener("change", function(){
-const fichiers = [...this.files];
-const info = document.getElementById("photoInfo");
-
-if(fichiers.length > 10){
-info.textContent = "Vous ne pouvez pas sélectionner plus de 10 photos.";
-this.value = "";
+document.getElementById("photos").addEventListener("change",function(){
+const fichiers=[...this.files];
+const info=document.getElementById("photoInfo");
+if(fichiers.length>10){
+info.textContent="Maximum 10 photos.";
+this.value="";
 return;
 }
-
-const tropLourde = fichiers.find(f=>f.size > 5*1024*1024);
-
-if(tropLourde){
-info.textContent = "Une photo dépasse la limite de 5 Mo.";
-this.value = "";
+if(fichiers.some(f=>f.size>5*1024*1024)){
+info.textContent="Une photo dépasse la limite de 5 Mo.";
+this.value="";
 return;
 }
-
-info.textContent = fichiers.length+" photo(s) sélectionnée(s).";
+info.textContent=fichiers.length+" photo(s) sélectionnée(s).";
 });
 
 async function envoyerPhotos(fichiers){
-const urls = [];
-
+const urls=[];
 for(let i=0;i<fichiers.length;i++){
-const fichier = fichiers[i];
-
-const extension = fichier.name.split(".").pop().toLowerCase();
-const nomFichier = utilisateurConnecte.id+"/"+Date.now()+"_"+i+"."+extension;
-
-const {error} = await supabaseClient.storage
-.from("photos-immoconnect")
-.upload(nomFichier, fichier, {
-contentType:fichier.type,
-upsert:false
-});
-
+const fichier=fichiers[i];
+const extension=fichier.name.split(".").pop().toLowerCase();
+const nomFichier=utilisateurConnecte.id+"/"+Date.now()+"_"+i+"."+extension;
+const {error}=await supabaseClient.storage.from("photos-immoconnect").upload(
+nomFichier,fichier,{contentType:fichier.type,upsert:false}
+);
 if(error) throw error;
-
-const {data} = supabaseClient.storage
-.from("photos-immoconnect")
-.getPublicUrl(nomFichier);
-
+const {data}=supabaseClient.storage.from("photos-immoconnect").getPublicUrl(nomFichier);
 urls.push(data.publicUrl);
 }
-
 return urls;
 }
 
-formulaire.addEventListener("submit", async function(e){
+formulaire.addEventListener("submit",async function(e){
 e.preventDefault();
+message.style.display="none";
 
-message.style.display = "none";
+const fichiers=[...document.getElementById("photos").files];
 
-const fichiers = [...document.getElementById("photos").files];
-
-if(fichiers.length < 1 || fichiers.length > 10){
-afficherMessage("Ajoutez entre 1 et 10 photos.", "error");
+if(fichiers.length<1||fichiers.length>10){
+afficherMessage("Ajoutez entre 1 et 10 photos.","error");
 return;
 }
-
-if(fichiers.some(f=>f.size > 5*1024*1024)){
-afficherMessage("Chaque photo doit peser 5 Mo maximum.", "error");
+if(fichiers.some(f=>f.size>5*1024*1024)){
+afficherMessage("Chaque photo doit peser 5 Mo maximum.","error");
 return;
 }
-
 if(fichiers.some(f=>!["image/jpeg","image/png","image/webp","image/gif"].includes(f.type))){
-afficherMessage("Format de photo non accepté.", "error");
+afficherMessage("Format de photo non accepté.","error");
 return;
 }
 
-boutonPublier.disabled = true;
-boutonPublier.textContent = "Publication en cours...";
+boutonPublier.disabled=true;
+boutonPublier.textContent="Publication en cours...";
 
 try{
-const {data:sessionData,error:sessionError} = await supabaseClient.auth.getSession();
-
+const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
 if(sessionError) throw sessionError;
+if(!sessionData.session) throw new Error("Votre session a expiré. Reconnectez-vous.");
+utilisateurConnecte=sessionData.session.user;
 
-if(!sessionData.session){
-throw new Error("Votre session a expiré. Reconnectez-vous.");
-}
+const urlsPhotos=await envoyerPhotos(fichiers);
 
-utilisateurConnecte = sessionData.session.user;
-
-const urlsPhotos = await envoyerPhotos(fichiers);
-
-const descriptionComplete =
-document.getElementById("description").value.trim()+
-construireCaracteristiques();
-
-const annonce = {
+const annonce={
 "type_bien":typeBien.value,
 "prix":Number(document.getElementById("prix").value),
-"description":descriptionComplete,
-"département":document.getElementById("departement").value,
+"description":document.getElementById("description").value.trim()+construireCaracteristiques(),
+"departement":document.getElementById("departement").value,
 "commune":document.getElementById("commune").value,
 "arrondissement":document.getElementById("arrondissement").value,
-"localité":document.getElementById("localite").value,
+"localite":document.getElementById("localite").value,
 "photos":urlsPhotos,
 "nom_annonceur":document.getElementById("nom_annonceur").value.trim(),
 "whatsapp":document.getElementById("whatsapp").value.trim(),
@@ -663,36 +478,26 @@ const annonce = {
 "annonceur_id":utilisateurConnecte.id
 };
 
-const {error} = await supabaseClient
-.from("annonces")
-.insert([annonce]);
-
+const {error}=await supabaseClient.from("annonces").insert([annonce]);
 if(error) throw error;
 
 formulaire.reset();
-champsCaracteristiques.innerHTML = '<p class="note">Choisissez d’abord le type de bien.</p>';
-document.getElementById("photoInfo").textContent = "";
-
-afficherMessage(
-"Votre annonce a été enregistrée avec succès ! Elle est maintenant disponible dans les annonces.",
-"success"
-);
-
+champsCaracteristiques.innerHTML='<p class="note">Choisissez d’abord le type de bien.</p>';
+document.getElementById("photoInfo").textContent="";
+afficherMessage("Votre annonce a été enregistrée avec succès !","success");
 window.scrollTo({top:0,behavior:"smooth"});
 
 }catch(erreur){
 console.error(erreur);
-afficherMessage("Erreur : "+(erreur.message || "La publication a échoué."), "error");
-
-}catchErreurImpossible:
-boutonPublier.disabled = false;
-boutonPublier.textContent = "Publier mon annonce";
+afficherMessage("Erreur : "+(erreur.message||"La publication a échoué."),"error");
+}finally{
+boutonPublier.disabled=false;
+boutonPublier.textContent="Publier mon annonce";
 }
-);
+});
 
 verifierConnexion();
 chargerLocalites();
-
 </script>
 </body>
 </html>
