@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -16,6 +15,64 @@ header p{font-size:12px;margin:5px 0 0}
 .hero{background:linear-gradient(135deg,#164b38,#236c4d);color:white;text-align:center;padding:38px 18px}
 .hero h1{font-size:27px;margin:5px 0 12px}
 .hero p{line-height:1.7;font-size:14px;max-width:550px;margin:auto}
+
+/* Bouton principal de publication */
+.publish-top{
+  background:white;
+  margin:15px;
+  padding:17px;
+  border-radius:14px;
+  text-align:center;
+  box-shadow:0 3px 14px #0000000d;
+}
+.publish-top h2{
+  color:#164b38;
+  font-size:18px;
+  margin:0 0 8px;
+}
+.publish-top p{
+  color:#59685e;
+  font-size:13px;
+  line-height:1.5;
+  margin:0 0 12px;
+}
+.bouton-publication{
+  display:block;
+  width:100%;
+  padding:15px;
+  background:#d6b45e;
+  border-radius:9px;
+  color:#183c2d;
+  font-size:15px;
+  font-weight:bold;
+  text-decoration:none;
+  text-align:center;
+}
+
+/* Bouton fixe en bas sur téléphone */
+.bouton-fixe{
+  display:none;
+  position:fixed;
+  z-index:1000;
+  bottom:0;
+  left:0;
+  right:0;
+  padding:10px 15px;
+  background:white;
+  box-shadow:0 -3px 15px #00000020;
+}
+.bouton-fixe a{
+  display:block;
+  background:#d6b45e;
+  color:#183c2d;
+  text-align:center;
+  padding:14px;
+  border-radius:9px;
+  text-decoration:none;
+  font-size:15px;
+  font-weight:bold;
+}
+
 .search{background:white;margin:18px 15px;padding:19px;border-radius:15px;box-shadow:0 3px 14px #0000000d}
 h2{font-size:21px}
 input,select{width:100%;padding:14px;margin:7px 0;border:1px solid #dce4de;border-radius:9px;background:white;font-size:14px}
@@ -75,9 +132,14 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 
 @media(min-width:700px){
 #listeAnnonces{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bouton-fixe{display:none!important}
 }
 @media(min-width:1050px){
 #listeAnnonces{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:699px){
+body{padding-bottom:76px}
+.bouton-fixe{display:block}
 }
 </style>
 </head>
@@ -92,6 +154,14 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <div class="hero">
 <h1>Trouvez votre prochain logement !</h1>
 <p>Chambres, maisons, appartements, terrains et locaux commerciaux. Découvrez les biens immobiliers disponibles.</p>
+</div>
+
+<div class="publish-top">
+<h2>Vous avez un bien immobilier ?</h2>
+<p>Propriétaires et agences, publiez vos annonces sur ImmoConnect.</p>
+<a class="bouton-publication" href="inscription.html">
+Publier une annonce
+</a>
 </div>
 
 <div class="search">
@@ -152,7 +222,7 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <div class="publish">
 <h2>Vous avez un bien immobilier ?</h2>
 <p>Propriétaires et agences, publiez vos annonces sur ImmoConnect.</p>
-<button onclick="location.href='annonce.html'">Publier une annonce</button>
+<button onclick="location.href='inscription.html'">Publier une annonce</button>
 </div>
 
 <div class="info">
@@ -167,6 +237,10 @@ footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:1
 <p>Connecter les propriétaires et ceux qui recherchent un bien immobilier.</p>
 <p>© 2026 ImmoConnect - Tous droits réservés.</p>
 </footer>
+
+<div class="bouton-fixe">
+<a href="inscription.html">+ Publier une annonce</a>
+</div>
 
 <div class="modal-photo" id="modalPhoto" onclick="fermerSiFond(event)">
 <div class="modal-contenu">
@@ -475,9 +549,7 @@ function rechercher() {
   document.getElementById("resultat").textContent =
     visibles.length + " annonce(s) trouvée(s).";
 }
-</script>
 
-<script>
 async function chargerAnnonces() {
   const liste = document.getElementById("listeAnnonces");
   const diagnostic = document.getElementById("diagnostic");
