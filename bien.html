@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Détails du bien - ImmoConnect</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f5;color:#26352d}
+header{background:#164b38;color:white;padding:18px;text-align:center}
+header h1{margin:0;font-size:26px}
+header span{color:#e5bd69}
+main{max-width:850px;margin:20px auto;padding:15px}
+.carte{background:white;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #00000010}
+h2{color:#164b38;font-size:20px}
+h3{color:#164b38}
+.prix{font-size:25px;font-weight:bold;color:#087a43}
+.etat{display:inline-block;background:#e5f7e9;color:#087a43;padding:7px 12px;border-radius:20px;font-size:13px}
+.photo-principale{width:100%;height:320px;object-fit:cover;border-radius:10px;background:#eee;cursor:pointer}
+.miniatures{display:flex;gap:9px;overflow-x:auto;margin-top:10px}
+.miniatures img{width:85px;height:70px;object-fit:cover;border-radius:7px;cursor:pointer;border:2px solid transparent}
+.miniatures img.active{border-color:#087a43}
+.ligne{padding:10px 0;border-bottom:1px solid #eee;line-height:1.5}
+.ligne:last-child{border:0}
+.whatsapp{display:block;text-align:center;background:#087a43;color:white;padding:15px;border-radius:8px;text-decoration:none;font-weight:bold;margin-top:15px}
+.retour{display:inline-block;color:#087a43;text-decoration:none;font-weight:bold;margin-bottom:15px}
+#message{padding:25px;text-align:center;background:white;border-radius:10px}
+#visionneuse{display:none;position:fixed;inset:0;background:#000e;z-index:1000;align-items:center;justify-content:center;flex-direction:column;padding:15px}
+#visionneuse img{max-width:100%;max-height:78vh;object-fit:contain}
+.commandes{display:flex;gap:15px;align-items:center;margin-top:15px;color:white}
+.commandes button{background:#164b38;color:white;border:0;border-radius:7px;padding:12px 16px;font-size:18px}
+.fermer{position:absolute;top:15px;right:18px;background:white;color:#222;border:0;border-radius:50%;width:40px;height:40px;font-size:23px}
+footer{text-align:center;padding:20px;color:#777;font-size:13px}
+@media(max-width:600px){
+main{padding:10px}
+.photo-principale{height:250px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Immo<span>Connect</span></h1>
+<p>Votre logement, plus facilement.</p>
+</header>
+
+<main>
+<a class="retour" href="index.html">← Retour aux annonces</a>
+
+<div id="contenu">
+<div id="message">Chargement des informations du bien...</div>
+</div>
+</main>
+
+<div id="visionneuse">
+<button class="fermer" onclick="fermerGalerie()">×</button>
+<img id="photoGrande" src="" alt="Photo du bien">
+<div class="commandes">
+<button onclick="changerPhoto(-1)">❮</button>
+<span id="compteur"></span>
+<button onclick="changerPhoto(1)">❯</button>
+</div>
+</div>
+
+<footer>
+ImmoConnect - Connecter les propriétaires et ceux qui recherchent un bien immobilier.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const contenu = document.getElementById("contenu");
+
+function securiser(texte){
+  return String(texte ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function recupererPhotos(annonce){
+  let photos = annonce.photos || [];
+
+  if(typeof photos === "string"){
+    try{
+      photos = JSON.parse(photos);
+    }catch(e){
+      photos = [];
+    }
+  }
+
+  if(!Array.isArray(photos)) photos = [];
+
+  return photos.filter(p =>
+    typeof p === "string" &&
+    /^https?:\/\//i.test(p)
+  );
+}
+
+function analyserDescription(texte){
+  const marqueur = "Caractéristiques du bien :";
+  const position = texte.indexOf(marqueur);
+
+  if(position === -1){
+    return {
+      description:texte.trim(),
+      caracteristiques:[]
+    };
+  }
+
+  const description = texte.substring(0,position).trim();
+  const partieCaracteristiques = texte
+    .substring(position + marqueur.length)
+    .trim();
+
+  const noms = {
+    categorie_chambre:"Catégorie de chambre",
+    douche:"Type de douche",
+    equipements:"Équipements",
+    nombre_chambres:"Nombre de chambres",
+    nombre_salons:"Nombre de salons",
+    nombre_cuisines:"Nombre de cuisines",
+    nombre_douches:"Nombre de douches",
+    superficie:"Superficie",
+    etat:"État du bien",
+    cuisine:"Cuisine",
+    etage:"Étage",
+    nombre_etages_immeuble:"Nombre d'étages de l'immeuble",
+    type_terrain:"Type de terrain",
+    document:"Document disponible",
+    angle_rue:"Terrain en angle de rue",
+    nombre_pieces:"Nombre de pièces",
+    autre_type:"Type de bien"
+  };
+
+  const caracteristiques = partieCaracteristiques
+    .split("\n")
+    .map(ligne => {
+      const position = ligne.indexOf(":");
+      if(position === -1) return null;
+
+      const cle = ligne.substring(0,position).trim();
+      const valeur = ligne.substring(position + 1).trim();
+
+      if(!valeur) return null;
+
+      return {
+        nom:noms[cle] || cle.replace(/_/g," "),
+        valeur:valeur
+      };
+    })
+    .filter(Boolean);
+
+  return {description,caracteristiques};
+}
+
+let photosActuelles = [];
+let indexPhoto = 0;
+
+function afficherGalerie(photos){
+  if(!photos.length){
+    return "<div class='photo-principale' style='display:flex;align-items:center;justify-content:center'>Aucune photo disponible</div>";
+  }
+
+  return `
+    <img
+      id="photoPrincipale"
+      class="photo-principale"
+      src="${securiser(photos[0])}"
+      alt="Photo du bien"
+      onclick="ouvrirGalerie(0)"
+    >
+    <div class="miniatures">
+      ${photos.map((photo,i)=>`
+        <img
+          src="${securiser(photo)}"
+          class="${i===0?'active':''}"
+          alt="Photo ${i+1}"
+          onclick="selectionnerPhoto(${i})"
+        >
+      `).join("")}
+    </div>
+    <p style="font-size:13px;color:#777">${photos.length} photo(s) disponible(s)</p>
+  `;
+}
+
+function selectionnerPhoto(index){
+  indexPhoto = index;
+  document.getElementById("photoPrincipale").src = photosActuelles[index];
+
+  document.querySelectorAll(".miniatures img").forEach((img,i)=>{
+    img.classList.toggle("active",i===index);
+  });
+}
+
+function ouvrirGalerie(index){
+  indexPhoto = index;
+  document.getElementById("photoGrande").src = photosActuelles[index];
+  document.getElementById("visionneuse").style.display = "flex";
+  mettreAJourCompteur();
+}
+
+function fermerGalerie(){
+  document.getElementById("visionneuse").style.display = "none";
+}
+
+function changerPhoto(sens){
+  indexPhoto = (indexPhoto + sens + photosActuelles.length) % photosActuelles.length;
+  document.getElementById("photoGrande").src = photosActuelles[indexPhoto];
+  mettreAJourCompteur();
+}
+
+function mettreAJourCompteur(){
+  document.getElementById("compteur").textContent =
+    (indexPhoto+1) + " / " + photosActuelles.length;
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key === "Escape") fermerGalerie();
+  if(e.key === "ArrowRight" && photosActuelles.length) changerPhoto(1);
+  if(e.key === "ArrowLeft" && photosActuelles.length) changerPhoto(-1);
+});
+
+async function chargerBien(){
+
+  const id = new URLSearchParams(window.location.search).get("id");
+
+  if(!id){
+    contenu.innerHTML = "<div id='message'>Aucun bien sélectionné. <br><br><a href='index.html'>Retour à l'accueil</a></div>";
+    return;
+  }
+
+  const {data:annonce,error} = await supabase
+    .from("annonces")
+    .select("*")
+    .eq("id",id)
+    .maybeSingle();
+
+  if(error || !annonce){
+    contenu.innerHTML = "<div id='message'>Cette annonce est introuvable ou n'est plus disponible.<br><br><a href='index.html'>Retour aux annonces</a></div>";
+    return;
+  }
+
+  photosActuelles = recupererPhotos(annonce);
+
+  const analyse = analyserDescription(annonce.description || "");
+  const telephone = String(annonce.whatsapp || "").replace(/\D/g,"");
+
+  const localisation = [
+    annonce.departement,
+    annonce.commune,
+    annonce.arrondissement,
+    annonce.localite
+  ].filter(Boolean).map(securiser).join(" - ");
+
+  contenu.innerHTML = `
+
+    <div class="carte">
+      <span class="etat">Annonce disponible</span>
+      <h2>${securiser(annonce.type_bien || "Bien immobilier")}</h2>
+      ${afficherGalerie(photosActuelles)}
+      <p class="prix">${securiser(Number(annonce.prix || 0).toLocaleString("fr-FR"))} FCFA</p>
+    </div>
+
+    <div class="carte">
+      <h2>Description du bien</h2>
+      <p style="line-height:1.8;white-space:pre-line">${securiser(analyse.description || "Aucune description disponible.")}</p>
+    </div>
+
+    <div class="carte">
+      <h2>Caractéristiques du bien</h2>
+      ${
+        analyse.caracteristiques.length
+        ? analyse.caracteristiques.map(c=>`
+          <div class="ligne">
+            <strong>${securiser(c.nom)} :</strong>
+            ${securiser(c.valeur)}
+          </div>
+        `).join("")
+        : "<p>Les caractéristiques ne sont pas précisées.</p>"
+      }
+    </div>
+
+    <div class="carte">
+      <h2>Localisation</h2>
+      <div class="ligne">📍 ${localisation || "Non précisée"}</div>
+    </div>
+
+    <div class="carte">
+      <h2>Informations sur l'annonceur</h2>
+      <div class="ligne"><strong>Nom :</strong> ${securiser(annonce.nom_annonceur || "Non précisé")}</div>
+      ${
+        telephone
+        ? `<a class="whatsapp" href="https://wa.me/${telephone}" target="_blank" rel="noopener">Contacter l'annonceur sur WhatsApp</a>`
+        : "<p>Contact WhatsApp non disponible.</p>"
+      }
+    </div>
+
+  `;
+
+  document.title = (annonce.type_bien || "Bien immobilier") + " - ImmoConnect";
+}
+
+chargerBien();
+</script>
+
+</body>
+</html>
