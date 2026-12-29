@@ -61,7 +61,9 @@ section{padding:13px 16px}
 .localisation span{font-size:19px}
 .localisation p{font-size:13px;line-height:1.7;margin:0;color:#46564b}
 .annonceur{font-size:13px;color:#526257;margin-top:14px}
-.contact{display:block;text-align:center;background:#087a43;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:16px;font-weight:bold}
+.voir-details{display:block;text-align:center;background:#164b38;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:16px;font-weight:bold}
+.voir-details:active{background:#236c4d}
+.contact{display:block;text-align:center;background:#087a43;color:white;padding:14px;border-radius:9px;text-decoration:none;margin-top:10px;font-weight:bold}
 .contact:active{background:#164b38}
 .categories{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .category{background:white;padding:17px 8px;text-align:center;border-radius:12px;font-weight:bold;box-shadow:0 2px 8px #00000008}
@@ -205,7 +207,6 @@ function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
 }
 
-// Reconnaît les caractéristiques enregistrées dans la description.
 function analyserDescription(texte) {
   let lignes = String(texte ?? "")
     .replace(/\r/g, "")
@@ -270,7 +271,6 @@ function analyserDescription(texte) {
   };
 }
 
-// Récupère les photos valides d'une annonce.
 function recupererPhotos(annonce) {
   let photos = annonce.photos || [];
 
@@ -291,7 +291,6 @@ function recupererPhotos(annonce) {
   );
 }
 
-// Change la grande photo dans une annonce.
 function changerPhoto(bouton, index) {
   const galerie = bouton.closest(".galerie");
   if (!galerie) return;
@@ -308,7 +307,6 @@ function changerPhoto(bouton, index) {
   });
 }
 
-// Ouvre la photo en grand.
 function ouvrirGalerie(image) {
   const galerie = image.closest(".galerie");
   if (!galerie) return;
@@ -323,7 +321,6 @@ function ouvrirGalerie(image) {
   document.body.style.overflow = "hidden";
 }
 
-// Met à jour la photo agrandie.
 function actualiserPhotoModal() {
   const image = document.getElementById("imageAgrandie");
   image.src = photosModal[indexPhotoModal];
@@ -367,7 +364,6 @@ function fermerSiFond(event) {
   }
 }
 
-// Navigation avec les touches du téléphone ou du clavier.
 document.addEventListener("keydown", function(event) {
   const modal = document.getElementById("modalPhoto");
 
@@ -388,7 +384,6 @@ function afficherAnnonces(annonces) {
 
   liste.innerHTML = annonces.map(a => {
     const photos = recupererPhotos(a);
-
     const telephone = String(a.whatsapp || "").replace(/\D/g, "");
 
     const localisation = [
@@ -400,7 +395,6 @@ function afficherAnnonces(annonces) {
 
     const resultatDescription = analyserDescription(a.description);
 
-    // Galerie de photos de l'annonce.
     const galerieHTML = photos.length
       ? `
         <div class="galerie" data-photos="${securiser(JSON.stringify(photos))}">
@@ -494,6 +488,10 @@ function afficherAnnonces(annonces) {
           ${a.nom_annonceur ? `
             <p class="annonceur">👤 Annonceur : <strong>${securiser(a.nom_annonceur)}</strong></p>
           ` : ""}
+
+          <a class="voir-details" href="bien.html?id=${encodeURIComponent(a.id)}">
+            Voir les détails du bien
+          </a>
 
           ${telephone ? `
             <a class="contact" href="https://wa.me/${telephone}" target="_blank" rel="noopener">
