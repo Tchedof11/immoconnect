@@ -19,6 +19,7 @@ textarea{min-height:110px;resize:vertical}
 button{width:100%;margin-top:15px;padding:15px;border:none;border-radius:8px;background:#087a43;color:white;font-size:16px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.6}
 button.secondaire{background:#e8f3ec;color:#087a43}
+button.annuler{background:#777;color:white}
 #caracteristiques{margin-top:20px;padding:15px;border:1px solid #d8e8dc;border-radius:8px;background:#f8fcf8}
 .choix{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:normal}
 .choix input{width:20px;height:20px;margin:0}
@@ -39,6 +40,11 @@ footer{text-align:center;padding:20px;color:#666;font-size:13px}
 .annonce-perso p{margin:7px 0;font-size:14px}
 .statut-perso{display:inline-block;padding:5px 10px;border-radius:20px;background:#e5f7e9;color:#087a43;font-size:13px;font-weight:bold}
 .lien-detail{display:block;text-align:center;margin-top:12px;padding:11px;background:#087a43;color:white;text-decoration:none;border-radius:7px;font-weight:bold}
+.zone-modification{display:none;margin-top:20px;padding:15px;border:2px solid #087a43;border-radius:9px;background:#f8fcf8}
+.zone-modification h3{color:#087a43;margin-top:0}
+.actions-annonce{display:flex;gap:8px;flex-wrap:wrap}
+.actions-annonce button{flex:1;min-width:120px}
+.statut-select{margin-top:8px}
 </style>
 </head>
 
@@ -101,6 +107,55 @@ Se déconnecter
 <h2>Mes annonces</h2>
 <p id="nombreMesAnnonces">Chargement de vos annonces...</p>
 <div id="listeMesAnnonces"></div>
+
+<div id="zoneModification" class="zone-modification">
+<h3>Modifier mon annonce</h3>
+
+<form id="formModification">
+
+<label for="modType">Type de bien</label>
+<select id="modType" required>
+<option value="Chambre à louer">Chambre à louer</option>
+<option value="Maison à louer">Maison à louer</option>
+<option value="Appartement à louer">Appartement à louer</option>
+<option value="Maison à vendre">Maison à vendre</option>
+<option value="Terrain à vendre">Terrain à vendre</option>
+<option value="Boutique ou magasin">Boutique ou magasin</option>
+<option value="Bureau">Bureau</option>
+<option value="Autre">Autre</option>
+</select>
+
+<label for="modPrix">Prix (FCFA)</label>
+<input type="number" id="modPrix" min="0" required>
+
+<label for="modDescription">Description et caractéristiques du bien</label>
+<textarea id="modDescription" required></textarea>
+
+<label for="modDepartement">Département</label>
+<select id="modDepartement" required></select>
+
+<label for="modCommune">Commune</label>
+<select id="modCommune" required></select>
+
+<label for="modArrondissement">Arrondissement</label>
+<select id="modArrondissement" required></select>
+
+<label for="modLocalite">Village ou quartier</label>
+<select id="modLocalite" required></select>
+
+<label for="modNom">Nom de l'annonceur</label>
+<input type="text" id="modNom" required>
+
+<label for="modWhatsapp">Numéro WhatsApp</label>
+<input type="tel" id="modWhatsapp" required>
+
+<div id="messageModification" style="display:none;padding:12px;margin-top:15px;border-radius:7px"></div>
+
+<button type="submit" id="boutonModification">Enregistrer les modifications</button>
+<button type="button" class="annuler" onclick="fermerModification()">Annuler</button>
+
+</form>
+</div>
 </section>
 
 </section>
@@ -203,8 +258,10 @@ const supabaseClient = window.supabase.createClient(
 
 let utilisateurConnecte = null;
 let modeCompte = "inscription";
+let mesAnnoncesCache = [];
+let annonceEnModification = null;
 
-/* OUTIL DE SECURITE POUR AFFICHER LE TEXTE */
+/* OUTIL DE SECURITE */
 
 function echapperTexte(texte){
   return String(texte ?? "").replace(/[&<>"']/g,caractere=>({
@@ -244,22 +301,21 @@ async function chargerMesAnnonces(){
 
     if(error) throw error;
 
-    if(!data || data.length===0){
+    mesAnnoncesCache = data || [];
+
+    if(mesAnnoncesCache.length===0){
       nombre.textContent = "Vous n'avez pas encore publié d'annonce.";
-      liste.innerHTML = "";
       return;
     }
 
     nombre.textContent =
-      data.length + " annonce(s) publiée(s) par votre compte.";
+      mesAnnoncesCache.length + " annonce(s) publiée(s) par votre compte.";
 
-    liste.innerHTML = data.map(annonce=>{
+    liste.innerHTML = mesAnnoncesCache.map(annonce=>{
 
       const dep = annonce["département"] || annonce.departement || "";
       const loc = annonce["localité"] || annonce.localite || "";
-
       const statut = annonce.statut || "Disponible";
-
       const prix = Number(annonce.prix || 0).toLocaleString("fr-FR");
 
       return `
@@ -277,6 +333,19 @@ async function chargerMesAnnonces(){
           <p><strong>Statut :</strong>
           <span class="statut-perso">${echapperTexte(statut)}</span></p>
 
+          <label>Changer le statut</label>
+          <select class="statut-select" data-id="${echapperTexte(annonce.id)}">
+            <option value="Disponible" ${statut==="Disponible"?"selected":""}>Disponible</option>
+            <option value="Loué" ${statut==="Loué"?"selected":""}>Loué</option>
+            <option value="Vendu" ${statut==="Vendu"?"selected":""}>Vendu</option>
+          </select>
+
+          <div class="actions-annonce">
+            <button type="button" class="bouton-modifier" data-id="${echapperTexte(annonce.id)}">
+              Modifier l'annonce
+            </button>
+          </div>
+
           <a class="lien-detail" href="bien.html?id=${encodeURIComponent(annonce.id)}">
             Voir les détails du bien
           </a>
@@ -284,6 +353,18 @@ async function chargerMesAnnonces(){
       `;
 
     }).join("");
+
+    liste.querySelectorAll(".bouton-modifier").forEach(bouton=>{
+      bouton.addEventListener("click",()=>{
+        ouvrirModification(bouton.dataset.id);
+      });
+    });
+
+    liste.querySelectorAll(".statut-select").forEach(select=>{
+      select.addEventListener("change",()=>{
+        changerStatutAnnonce(select);
+      });
+    });
 
   }catch(erreur){
 
@@ -294,9 +375,209 @@ async function chargerMesAnnonces(){
 }
 
 function afficherMesAnnonces(){
-  const zone = document.getElementById("zoneMesAnnonces");
-  zone.style.display = "block";
+  document.getElementById("zoneMesAnnonces").style.display = "block";
   chargerMesAnnonces();
+}
+
+/* MODIFICATION D'UNE ANNONCE */
+
+function ouvrirModification(id){
+
+  const annonce = mesAnnoncesCache.find(a=>String(a.id)===String(id));
+
+  if(!annonce){
+    alert("Annonce introuvable.");
+    return;
+  }
+
+  annonceEnModification = annonce;
+
+  document.getElementById("zoneModification").style.display = "block";
+
+  document.getElementById("modType").value = annonce.type_bien || "";
+  document.getElementById("modPrix").value = annonce.prix || "";
+  document.getElementById("modDescription").value = annonce.description || "";
+  document.getElementById("modNom").value = annonce.nom_annonceur || "";
+  document.getElementById("modWhatsapp").value = annonce.whatsapp || "";
+
+  const dep = annonce["département"] || annonce.departement || "";
+  const loc = annonce["localité"] || annonce.localite || "";
+
+  remplir(modDepartement,valeursUniques(donnees.map(valeurDepartement)),"-- Choisir un département --");
+  modDepartement.value = dep;
+  remplirCommunesModification(dep);
+
+  modCommune.value = annonce.commune || "";
+  remplirArrondissementsModification(dep,annonce.commune || "");
+
+  modArrondissement.value = annonce.arrondissement || "";
+  remplirLocalitesModification(dep,annonce.commune || "",annonce.arrondissement || "");
+
+  modLocalite.value = loc;
+
+  document.getElementById("messageModification").style.display = "none";
+
+  document.getElementById("zoneModification").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+}
+
+function fermerModification(){
+  document.getElementById("zoneModification").style.display = "none";
+  annonceEnModification = null;
+}
+
+function remplirCommunesModification(dep){
+  const liste = donnees.filter(f=>valeurDepartement(f)===dep);
+  remplir(modCommune,valeursUniques(liste.map(valeurCommune)),"-- Choisir une commune --");
+}
+
+function remplirArrondissementsModification(dep,com){
+  const liste = donnees.filter(f=>
+    valeurDepartement(f)===dep &&
+    valeurCommune(f)===com
+  );
+  remplir(modArrondissement,valeursUniques(liste.map(valeurArrondissement)),"-- Choisir un arrondissement --");
+}
+
+function remplirLocalitesModification(dep,com,arr){
+  const liste = donnees.filter(f=>
+    valeurDepartement(f)===dep &&
+    valeurCommune(f)===com &&
+    valeurArrondissement(f)===arr
+  );
+  remplir(modLocalite,valeursUniques(liste.map(valeurLocalite)),"-- Choisir un village ou quartier --");
+}
+
+const modDepartement = document.getElementById("modDepartement");
+const modCommune = document.getElementById("modCommune");
+const modArrondissement = document.getElementById("modArrondissement");
+const modLocalite = document.getElementById("modLocalite");
+
+modDepartement.addEventListener("change",()=>{
+  remplirCommunesModification(modDepartement.value);
+  remplir(modArrondissement,[],"Choisir d'abord une commune");
+  remplir(modLocalite,[],"Choisir d'abord un arrondissement");
+});
+
+modCommune.addEventListener("change",()=>{
+  remplirArrondissementsModification(modDepartement.value,modCommune.value);
+  remplir(modLocalite,[],"Choisir d'abord un arrondissement");
+});
+
+modArrondissement.addEventListener("change",()=>{
+  remplirLocalitesModification(
+    modDepartement.value,
+    modCommune.value,
+    modArrondissement.value
+  );
+});
+
+document.getElementById("formModification").addEventListener("submit",async function(e){
+
+  e.preventDefault();
+
+  if(!annonceEnModification || !utilisateurConnecte){
+    alert("Veuillez vous reconnecter.");
+    return;
+  }
+
+  const bouton = document.getElementById("boutonModification");
+  const message = document.getElementById("messageModification");
+
+  bouton.disabled = true;
+  bouton.textContent = "Enregistrement...";
+  message.style.display = "none";
+
+  try{
+
+    const modification = {
+      type_bien:document.getElementById("modType").value,
+      prix:Number(document.getElementById("modPrix").value),
+      description:document.getElementById("modDescription").value,
+      departement:modDepartement.value,
+      commune:modCommune.value,
+      arrondissement:modArrondissement.value,
+      localite:modLocalite.value,
+      nom_annonceur:document.getElementById("modNom").value.trim(),
+      whatsapp:document.getElementById("modWhatsapp").value.trim()
+    };
+
+    if(!modification.type_bien || !modification.prix ||
+       !modification.description.trim() ||
+       !modification.departement || !modification.commune ||
+       !modification.arrondissement || !modification.localite ||
+       !modification.nom_annonceur || !modification.whatsapp){
+      throw new Error("Veuillez remplir tous les champs.");
+    }
+
+    const {error} = await supabaseClient
+      .from("annonces")
+      .update(modification)
+      .eq("id",annonceEnModification.id)
+      .eq("annonceur_id",utilisateurConnecte.id);
+
+    if(error) throw error;
+
+    message.style.display = "block";
+    message.style.background = "#e5f7e9";
+    message.style.color = "#087a43";
+    message.textContent = "Votre annonce a été modifiée avec succès !";
+
+    await chargerMesAnnonces();
+
+    fermerModification();
+
+    document.getElementById("nombreMesAnnonces").textContent =
+      "Votre annonce a été mise à jour.";
+
+  }catch(erreur){
+
+    message.style.display = "block";
+    message.style.background = "#ffe8e8";
+    message.style.color = "#b00020";
+    message.textContent = "Erreur : "+erreur.message;
+
+  }finally{
+
+    bouton.disabled = false;
+    bouton.textContent = "Enregistrer les modifications";
+
+  }
+
+});
+
+/* CHANGEMENT DU STATUT */
+
+async function changerStatutAnnonce(select){
+
+  if(!utilisateurConnecte) return;
+
+  const id = select.dataset.id;
+  const nouveauStatut = select.value;
+
+  select.disabled = true;
+
+  try{
+
+    const {error} = await supabaseClient
+      .from("annonces")
+      .update({statut:nouveauStatut})
+      .eq("id",id)
+      .eq("annonceur_id",utilisateurConnecte.id);
+
+    if(error) throw error;
+
+    await chargerMesAnnonces();
+
+  }catch(erreur){
+
+    alert("Impossible de modifier le statut : "+erreur.message);
+    await chargerMesAnnonces();
+
+  }
+
 }
 
 /* GESTION DU COMPTE */
@@ -461,11 +742,13 @@ async function deconnecter(){
   }
 
   utilisateurConnecte = null;
+  mesAnnoncesCache = [];
 
   document.getElementById("connecte").style.display = "none";
   document.getElementById("formulaireCompte").style.display = "block";
   document.getElementById("zoneAnnonce").style.display = "none";
   document.getElementById("zoneMesAnnonces").style.display = "none";
+  document.getElementById("zoneModification").style.display = "none";
   document.getElementById("etatCompte").textContent =
     "Vous êtes déconnecté. Connectez-vous pour publier une annonce.";
 
@@ -481,6 +764,7 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
     document.getElementById("zoneAnnonce").style.display = "block";
   }else if(event === "SIGNED_OUT"){
     utilisateurConnecte = null;
+    mesAnnoncesCache = [];
     document.getElementById("connecte").style.display = "none";
     document.getElementById("formulaireCompte").style.display = "block";
     document.getElementById("zoneAnnonce").style.display = "none";
@@ -489,7 +773,6 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
 });
 
 verifierSession();
-
 
 /* CARACTERISTIQUES AUTOMATIQUES */
 
@@ -676,7 +959,6 @@ function afficherCaracteristiques(){
 typeBien.addEventListener("change",afficherCaracteristiques);
 afficherCaracteristiques();
 
-
 /* LOCALISATION DU BENIN */
 
 const departement = document.getElementById("departement");
@@ -762,7 +1044,6 @@ arrondissement.addEventListener("change",()=>{
   localite.disabled=false;
 });
 
-
 /* ENVOI DES PHOTOS */
 
 async function envoyerPhotos(fichiers){
@@ -800,7 +1081,6 @@ async function envoyerPhotos(fichiers){
 
   return liens;
 }
-
 
 /* ENREGISTREMENT DE L'ANNONCE */
 
