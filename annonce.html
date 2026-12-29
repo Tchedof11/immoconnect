@@ -35,18 +35,12 @@ main{
   box-shadow:0 2px 12px rgba(0,0,0,.06);
 }
 h2{color:#087a43}
-label{
-  display:block;
-  margin-top:16px;
-  font-weight:bold;
-}
-input{
-  width:100%;
+#etatCompte{
   padding:13px;
-  margin-top:7px;
-  border:1px solid #ccc;
-  border-radius:7px;
-  font-size:16px;
+  background:#e5f7e9;
+  color:#087a43;
+  border-radius:8px;
+  line-height:1.5;
 }
 button{
   width:100%;
@@ -69,34 +63,7 @@ button.dore{
   background:#d9b85b;
   color:#173f30;
 }
-.info{
-  background:#fff8e6;
-  padding:12px;
-  border-radius:7px;
-  margin-top:15px;
-  font-size:14px;
-  line-height:1.5;
-}
-#etatCompte{
-  padding:13px;
-  background:#e5f7e9;
-  color:#087a43;
-  border-radius:8px;
-  line-height:1.5;
-}
-#messageCompte{
-  display:none;
-  padding:12px;
-  margin-top:15px;
-  border-radius:7px;
-  overflow-wrap:anywhere;
-}
 #connecte{display:none}
-.liensCompte{
-  display:flex;
-  gap:10px;
-}
-.liensCompte button{flex:1}
 .navigation{
   margin-top:25px;
   padding-top:20px;
@@ -105,6 +72,13 @@ button.dore{
 .navigation p{
   line-height:1.5;
   color:#555;
+}
+#messageCompte{
+  display:none;
+  padding:12px;
+  margin-top:15px;
+  border-radius:7px;
+  overflow-wrap:anywhere;
 }
 footer{
   text-align:center;
@@ -129,40 +103,7 @@ footer{
 <h2>Espace annonceur</h2>
 
 <div id="etatCompte">
-Connectez-vous ou créez votre compte pour accéder à votre espace annonceur.
-</div>
-
-<div id="formulaireCompte">
-
-<label for="nomCompte">Nom complet</label>
-<input type="text" id="nomCompte" placeholder="Votre nom complet">
-
-<label for="telephoneCompte">Numéro de téléphone</label>
-<input type="tel" id="telephoneCompte" placeholder="Exemple : +229XXXXXXXX">
-
-<label for="motDePasse">Mot de passe</label>
-<input type="password" id="motDePasse" placeholder="Votre mot de passe" autocomplete="current-password">
-
-<div class="info">
-Utilisez votre numéro au format international, par exemple +229XXXXXXXX.
-Votre mot de passe doit contenir au moins 8 caractères.
-</div>
-
-<button type="button" id="boutonCompte" onclick="gererCompte()">
-Créer mon compte
-</button>
-
-<div class="liensCompte">
-<button type="button" class="secondaire" onclick="changerMode('inscription')">
-Inscription
-</button>
-<button type="button" class="secondaire" onclick="changerMode('connexion')">
-Connexion
-</button>
-</div>
-
-<div id="messageCompte"></div>
-
+Vérification de votre connexion...
 </div>
 
 <div id="connecte">
@@ -189,9 +130,11 @@ Voir mes annonces
 Voir les annonces disponibles
 </button>
 
-<button type="button" class="secondaire" onclick="deconnecter()">
+<button type="button" class="secondaire" id="boutonDeconnexion" onclick="deconnecter()">
 Se déconnecter
 </button>
+
+<div id="messageCompte"></div>
 
 </div>
 </div>
@@ -216,22 +159,7 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let utilisateurConnecte = null;
-let modeCompte = "inscription";
-
-function changerMode(mode){
-  modeCompte = mode;
-
-  document.getElementById("boutonCompte").textContent =
-    mode === "inscription" ? "Créer mon compte" : "Me connecter";
-
-  document.getElementById("nomCompte").style.display =
-    mode === "inscription" ? "block" : "none";
-
-  document.getElementById("nomCompte").previousElementSibling.style.display =
-    mode === "inscription" ? "block" : "none";
-
-  document.getElementById("messageCompte").style.display = "none";
-}
+let redirectionEnCours = false;
 
 function afficherMessageCompte(texte,erreur=false){
   const message = document.getElementById("messageCompte");
@@ -241,146 +169,71 @@ function afficherMessageCompte(texte,erreur=false){
   message.textContent = texte;
 }
 
-function numeroInternational(numero){
-  let n = numero.trim().replace(/[\s-]/g,"");
-
-  if(n.startsWith("00")){
-    n = "+" + n.substring(2);
-  }
-
-  if(!n.startsWith("+")){
-    n = "+" + n;
-  }
-
-  return n;
-}
-
-async function gererCompte(){
-
-  const bouton = document.getElementById("boutonCompte");
-  const nom = document.getElementById("nomCompte").value.trim();
-
-  const telephone = numeroInternational(
-    document.getElementById("telephoneCompte").value
-  );
-
-  const motDePasse = document.getElementById("motDePasse").value;
-
-  try{
-
-    if(modeCompte === "inscription" && !nom){
-      throw new Error("Veuillez saisir votre nom complet.");
-    }
-
-    if(!/^\+[1-9]\d{7,14}$/.test(telephone)){
-      throw new Error("Vérifiez le numéro de téléphone international.");
-    }
-
-    if(motDePasse.length < 8){
-      throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
-    }
-
-    bouton.disabled = true;
-    bouton.textContent = "Veuillez patienter...";
-
-    if(modeCompte === "inscription"){
-
-      const {data,error} = await supabaseClient.auth.signUp({
-        phone: telephone,
-        password: motDePasse,
-        options:{
-          data:{
-            full_name: nom
-          }
-        }
-      });
-
-      if(error) throw error;
-
-      if(data.session){
-        afficherCompte(data.session);
-      }else{
-        afficherMessageCompte(
-          "Compte créé. Connectez-vous avec votre numéro et votre mot de passe pour continuer."
-        );
-        changerMode("connexion");
-      }
-
-    }else{
-
-      const {data,error} = await supabaseClient.auth.signInWithPassword({
-        phone: telephone,
-        password: motDePasse
-      });
-
-      if(error) throw error;
-
-      afficherCompte(data.session);
-    }
-
-  }catch(erreur){
-
-    afficherMessageCompte(erreur.message,true);
-
-  }finally{
-
-    bouton.disabled = false;
-    bouton.textContent =
-      modeCompte === "inscription" ? "Créer mon compte" : "Me connecter";
-
-  }
-}
-
 function afficherCompte(session){
 
-  if(!session) return;
+  if(!session || !session.user) return;
 
   utilisateurConnecte = session.user;
 
-  document.getElementById("formulaireCompte").style.display = "none";
   document.getElementById("connecte").style.display = "block";
 
   const nom = utilisateurConnecte.user_metadata?.full_name || "";
 
   document.getElementById("nomConnecte").textContent =
-    "Vous êtes connecté : " + (nom || utilisateurConnecte.phone);
+    "Vous êtes connecté : " + (nom || utilisateurConnecte.phone || "Annonceur");
 
   document.getElementById("etatCompte").textContent =
     "Bienvenue dans votre espace annonceur. Choisissez une action ci-dessous.";
 }
 
+function redirigerInscription(){
+
+  if(redirectionEnCours) return;
+
+  redirectionEnCours = true;
+  window.location.replace("inscription.html");
+}
+
 async function verifierSession(){
 
-  const {data,error} = await supabaseClient.auth.getSession();
+  try{
 
-  if(error){
-    console.error(error);
-    return;
-  }
+    const {data,error} = await supabaseClient.auth.getSession();
 
-  if(data.session){
-    afficherCompte(data.session);
+    if(error) throw error;
+
+    if(data.session){
+      afficherCompte(data.session);
+    }else{
+      redirigerInscription();
+    }
+
+  }catch(erreur){
+
+    console.error(erreur);
+
+    document.getElementById("etatCompte").textContent =
+      "Impossible de vérifier votre connexion. Veuillez réessayer.";
+
   }
 }
 
 async function deconnecter(){
 
+  const bouton = document.getElementById("boutonDeconnexion");
+  bouton.disabled = true;
+  bouton.textContent = "Déconnexion...";
+
   const {error} = await supabaseClient.auth.signOut();
 
   if(error){
     afficherMessageCompte(error.message,true);
+    bouton.disabled = false;
+    bouton.textContent = "Se déconnecter";
     return;
   }
 
-  utilisateurConnecte = null;
-
-  document.getElementById("connecte").style.display = "none";
-  document.getElementById("formulaireCompte").style.display = "block";
-
-  document.getElementById("etatCompte").textContent =
-    "Vous êtes déconnecté. Connectez-vous pour accéder à votre espace annonceur.";
-
-  document.getElementById("motDePasse").value = "";
+  redirigerInscription();
 }
 
 function ouvrirPublication(){
@@ -400,14 +253,7 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(session){
     afficherCompte(session);
   }else if(event === "SIGNED_OUT"){
-
-    utilisateurConnecte = null;
-
-    document.getElementById("connecte").style.display = "none";
-    document.getElementById("formulaireCompte").style.display = "block";
-
-    document.getElementById("etatCompte").textContent =
-      "Vous êtes déconnecté. Connectez-vous pour accéder à votre espace annonceur.";
+    redirigerInscription();
   }
 
 });
