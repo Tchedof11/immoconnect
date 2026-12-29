@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inscription - ImmoConnect</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f4f7f4;
+  color:#222;
+}
+header{
+  background:#087a43;
+  color:white;
+  padding:22px 15px;
+  text-align:center;
+}
+header h1{margin:0 0 7px}
+header p{margin:0}
+.container{
+  max-width:480px;
+  margin:35px auto;
+  padding:15px;
+}
+.card{
+  background:white;
+  padding:25px 20px;
+  border-radius:14px;
+  box-shadow:0 3px 15px rgba(0,0,0,.08);
+}
+h2{
+  text-align:center;
+  color:#087a43;
+  margin-top:0;
+}
+.intro{
+  text-align:center;
+  color:#666;
+  line-height:1.5;
+}
+label{
+  display:block;
+  margin-top:18px;
+  font-weight:bold;
+}
+input{
+  width:100%;
+  padding:14px;
+  margin-top:7px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  font-size:16px;
+}
+button{
+  width:100%;
+  padding:15px;
+  margin-top:22px;
+  border:0;
+  border-radius:8px;
+  background:#087a43;
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.switch{
+  text-align:center;
+  margin-top:22px;
+  line-height:1.6;
+}
+.switch a{
+  color:#087a43;
+  font-weight:bold;
+  cursor:pointer;
+}
+#message{
+  margin-top:18px;
+  padding:12px;
+  border-radius:8px;
+  line-height:1.5;
+  display:none;
+}
+.success{background:#e3f5e9;color:#087a43}
+.error{background:#ffe8e8;color:#b00020}
+.back{
+  display:block;
+  text-align:center;
+  margin-top:22px;
+  color:#087a43;
+  text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>ImmoConnect</h1>
+  <p>Votre logement, plus facilement.</p>
+</header>
+
+<div class="container">
+  <div class="card">
+
+    <h2 id="titre">Créer votre compte</h2>
+
+    <p class="intro" id="intro">
+      Créez votre compte annonceur pour publier et gérer vos annonces immobilières.
+    </p>
+
+    <form id="formulaire">
+
+      <div id="zoneNom">
+        <label>Votre nom complet</label>
+        <input type="text" id="nom" placeholder="Exemple : Jean Dupont" autocomplete="name">
+      </div>
+
+      <label>Numéro de téléphone</label>
+      <input type="tel" id="telephone" placeholder="+229XXXXXXXX" required autocomplete="tel">
+
+      <label>Mot de passe</label>
+      <input type="password" id="motdepasse" placeholder="Au moins 6 caractères" required minlength="6" autocomplete="new-password">
+
+      <button type="submit" id="bouton">Créer mon compte</button>
+
+    </form>
+
+    <div id="message"></div>
+
+    <div class="switch">
+      <span id="question">Vous avez déjà un compte ?</span>
+      <a id="changer" onclick="changerMode()">Se connecter</a>
+    </div>
+
+    <a class="back" href="index.html">← Retour aux annonces</a>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let mode = "inscription";
+
+const formulaire = document.getElementById("formulaire");
+const zoneNom = document.getElementById("zoneNom");
+const titre = document.getElementById("titre");
+const intro = document.getElementById("intro");
+const bouton = document.getElementById("bouton");
+const question = document.getElementById("question");
+const changer = document.getElementById("changer");
+const message = document.getElementById("message");
+
+function afficherMessage(texte, type){
+  message.textContent = texte;
+  message.className = type;
+  message.style.display = "block";
+}
+
+function changerMode(){
+  message.style.display = "none";
+
+  if(mode === "inscription"){
+    mode = "connexion";
+    titre.textContent = "Connexion annonceur";
+    intro.textContent = "Connectez-vous pour accéder à votre espace annonceur.";
+    zoneNom.style.display = "none";
+    bouton.textContent = "Me connecter";
+    question.textContent = "Vous n'avez pas encore de compte ?";
+    changer.textContent = "Créer un compte";
+    document.getElementById("motdepasse").setAttribute("autocomplete","current-password");
+  }else{
+    mode = "inscription";
+    titre.textContent = "Créer votre compte";
+    intro.textContent = "Créez votre compte annonceur pour publier et gérer vos annonces immobilières.";
+    zoneNom.style.display = "block";
+    bouton.textContent = "Créer mon compte";
+    question.textContent = "Vous avez déjà un compte ?";
+    changer.textContent = "Se connecter";
+    document.getElementById("motdepasse").setAttribute("autocomplete","new-password");
+  }
+}
+
+formulaire.addEventListener("submit", async function(e){
+  e.preventDefault();
+
+  message.style.display = "none";
+  bouton.disabled = true;
+  bouton.textContent = "Veuillez patienter...";
+
+  const telephone = document.getElementById("telephone").value.trim();
+  const motdepasse = document.getElementById("motdepasse").value;
+  const nom = document.getElementById("nom").value.trim();
+
+  try{
+
+    if(mode === "inscription"){
+
+      if(!nom){
+        afficherMessage("Veuillez saisir votre nom complet.","error");
+        return;
+      }
+
+      const {data, error} = await supabaseClient.auth.signUp({
+        phone: telephone,
+        password: motdepasse,
+        options:{
+          data:{
+            full_name: nom
+          }
+        }
+      });
+
+      if(error) throw error;
+
+      if(data.session){
+        afficherMessage("Compte créé avec succès ! Redirection...","success");
+        window.location.href = "annonce.html";
+      }else{
+        afficherMessage(
+          "Votre demande de création de compte a été enregistrée. Connectez-vous si votre compte est déjà activé.",
+          "success"
+        );
+        changerMode();
+      }
+
+    }else{
+
+      const {data, error} = await supabaseClient.auth.signInWithPassword({
+        phone: telephone,
+        password: motdepasse
+      });
+
+      if(error) throw error;
+
+      if(data.session){
+        afficherMessage("Connexion réussie ! Redirection...","success");
+        window.location.href = "annonce.html";
+      }
+
+    }
+
+  }catch(error){
+    afficherMessage(error.message,"error");
+  }finally{
+    bouton.disabled = false;
+    bouton.textContent = mode === "inscription" ? "Créer mon compte" : "Me connecter";
+  }
+});
+
+async function verifierSession(){
+  const {data} = await supabaseClient.auth.getSession();
+
+  if(data.session){
+    window.location.href = "annonce.html";
+  }
+}
+
+verifierSession();
+</script>
+
+</body>
+</html>
