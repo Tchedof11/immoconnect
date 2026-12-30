@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -220,6 +221,22 @@ function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
 }
 
+/* Ajoute automatiquement m² aux surfaces des terrains */
+function formaterValeurCaracteristique(titre, valeur) {
+  const titreNormalise = normaliser(titre);
+  let valeurTexte = String(valeur ?? "").trim();
+
+  if (/surface|superficie/i.test(titreNormalise)) {
+    if (valeurTexte && !/(m²|m2|mètres?\s*carrés?)/i.test(valeurTexte)) {
+      valeurTexte += " m²";
+    } else {
+      valeurTexte = valeurTexte.replace(/m2/gi, "m²");
+    }
+  }
+
+  return valeurTexte;
+}
+
 function obtenirStatut(annonce) {
   const statut = normaliser(annonce.statut);
   if (statut === "loué" || statut === "loue") return "Loué";
@@ -228,7 +245,6 @@ function obtenirStatut(annonce) {
   return "Disponible";
 }
 
-/* Seules les annonces disponibles sont visibles des visiteurs */
 function estDisponible(annonce) {
   return obtenirStatut(annonce) === "Disponible";
 }
@@ -357,7 +373,6 @@ document.addEventListener("keydown", function(event) {
 function afficherAnnonces(annonces) {
   const liste = document.getElementById("listeAnnonces");
 
-  /* Filtrage de sécurité : pas de bien loué, vendu ou retiré */
   annonces = annonces.filter(estDisponible);
 
   if (!annonces.length) {
@@ -405,7 +420,7 @@ function afficherAnnonces(annonces) {
           ${resultatDescription.caracteristiques.map(c => `
             <div class="caracteristique">
               <strong>${securiser(c.titre)} :</strong>
-              ${securiser(c.valeur)}
+              ${securiser(formaterValeurCaracteristique(c.titre, c.valeur))}
             </div>
           `).join("")}
         </div>
@@ -468,7 +483,6 @@ function rechercher() {
   const dep = normaliser(document.getElementById("departement").value);
   const lieu = normaliser(document.getElementById("lieu").value);
 
-  /* La recherche travaille uniquement sur les biens disponibles */
   const resultats = toutesLesAnnonces.filter(a => {
     if (!estDisponible(a)) return false;
 
