@@ -18,10 +18,13 @@ main{max-width:850px;margin:25px auto;padding:15px}
 .error{color:#b42318}
 .annonce h3{color:#087a43;margin-top:0}
 .annonce img{width:100%;max-height:230px;object-fit:cover;border-radius:8px;margin:8px 0}
-.info{line-height:1.7;font-size:14px}
+.info{line-height:1.7;font-size:14px;overflow-wrap:anywhere}
 .statut{display:inline-block;padding:6px 10px;background:#e8f4ec;border-radius:20px;font-size:12px}
-button{background:#087a43;color:white;border:0;padding:11px 17px;border-radius:7px;font-size:15px}
-#liste{margin-top:20px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+button{color:white;border:0;padding:11px 15px;border-radius:7px;font-size:14px;cursor:pointer}
+.approuver{background:#087a43}
+.refuser{background:#b42318}
+button:disabled{opacity:.5;cursor:wait}
 footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 </style>
 </head>
@@ -38,7 +41,6 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <p id="message" class="message">Vérification de votre accès...</p>
 <div id="resume"></div>
 </div>
-
 <div id="liste"></div>
 </main>
 
@@ -48,7 +50,10 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const message=document.getElementById("message");
 const liste=document.getElementById("liste");
@@ -56,7 +61,7 @@ const resume=document.getElementById("resume");
 
 function echapper(valeur){
  return String(valeur ?? "").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
 
@@ -66,7 +71,9 @@ function photosAnnonce(photos){
   try{
    const resultat=JSON.parse(photos);
    return Array.isArray(resultat)?resultat:[];
-  }catch(e){return photos.startsWith("http")?[photos]:[];}
+  }catch(e){
+   return photos.startsWith("http")?[photos]:[];
+  }
  }
  return [];
 }
@@ -74,8 +81,10 @@ function photosAnnonce(photos){
 async function verifierAcces(){
  try{
   const {data,error}=await client.auth.getSession();
+
   if(error || !data.session){
    message.textContent="Vous devez vous connecter pour accéder à l'administration.";
+   liste.innerHTML='<div class="card"><a href="inscription.html">Aller à la connexion</a></div>';
    return;
   }
 
@@ -99,6 +108,7 @@ async function verifierAcces(){
   if(!verification.ok || resultat.is_admin!==true){
    message.textContent="Accès refusé. Vous n'êtes pas autorisé à administrer ImmoConnect.";
    message.className="message error";
+   liste.innerHTML="";
    return;
   }
 
@@ -111,6 +121,35 @@ async function verifierAcces(){
   message.textContent="Erreur de vérification : "+error.message;
   message.className="message error";
  }
+}
+
+async function changerModeration(id,nouveauStatut,bouton){
+ if(!confirm(
+  nouveauStatut==="approved"
+  ?"Confirmer l'approbation de cette annonce ?"
+  :"Confirmer le refus de cette annonce ?"
+ )) return;
+
+ bouton.disabled=true;
+
+ const {error}=await client
+  .from("annonces")
+  .update({moderation_status:nouveauStatut})
+  .eq("id",id);
+
+ if(error){
+  alert("Modification impossible : "+error.message);
+  bouton.disabled=false;
+  return;
+ }
+
+ alert(
+  nouveauStatut==="approved"
+  ?"Annonce approuvée."
+  :"Annonce refusée."
+ );
+
+ await chargerAnnonces();
 }
 
 async function chargerAnnonces(){
@@ -126,10 +165,19 @@ async function chargerAnnonces(){
   return;
  }
 
- resume.innerHTML="<h3>"+annonces.length+" annonce(s) enregistrée(s)</h3>";
+ const enAttente=annonces.filter(a=>a.moderation_status==="pending").length;
+ const approuvees=annonces.filter(a=>a.moderation_status==="approved").length;
+ const refusees=annonces.filter(a=>a.moderation_status==="rejected").length;
+
+ resume.innerHTML=`
+  <p><strong>${annonces.length}</strong> annonce(s) au total</p>
+  <p>En attente : <strong>${enAttente}</strong></p>
+  <p>Approuvées : <strong>${approuvees}</strong></p>
+  <p>Refusées : <strong>${refusees}</strong></p>
+ `;
 
  if(!annonces.length){
-  liste.innerHTML="<div class='card'>Aucune annonce enregistrée pour le moment.</div>";
+  liste.innerHTML="<div class='card'>Aucune annonce enregistrée.</div>";
   return;
  }
 
@@ -138,6 +186,7 @@ async function chargerAnnonces(){
  annonces.forEach(a=>{
   const photos=photosAnnonce(a.photos);
   const image=photos.length?photos[0]:"";
+  const statut=a.moderation_status || "Non renseigné";
 
   const carte=document.createElement("div");
   carte.className="annonce";
@@ -156,10 +205,23 @@ async function chargerAnnonces(){
     <p><strong>WhatsApp :</strong> ${echapper(a.whatsapp)}</p>
     <p><strong>Description :</strong> ${echapper(a.description)}</p>
     <p><strong>Date :</strong> ${a.created_at?echapper(new Date(a.created_at).toLocaleString("fr-FR")):"Non renseignée"}</p>
-    <p><strong>Statut :</strong> <span class="statut">${echapper(a.statut || "Non renseigné")}</span></p>
+    <p><strong>Modération :</strong> <span class="statut">${echapper(statut)}</span></p>
+    <p><strong>Statut du bien :</strong> ${echapper(a.statut || "Non renseigné")}</p>
     <p><strong>Nombre de photos :</strong> ${photos.length}</p>
    </div>
+   <div class="actions">
+    <button class="approuver" data-action="approve">Approuver</button>
+    <button class="refuser" data-action="reject">Refuser</button>
+   </div>
   `;
+
+  carte.querySelector('[data-action="approve"]').addEventListener("click",function(){
+   changerModeration(a.id,"approved",this);
+  });
+
+  carte.querySelector('[data-action="reject"]').addEventListener("click",function(){
+   changerModeration(a.id,"rejected",this);
+  });
 
   liste.appendChild(carte);
  });
