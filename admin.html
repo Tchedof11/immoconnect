@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Administration - ImmoConnect</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f7f4;color:#222}
@@ -31,7 +29,6 @@ button:disabled{opacity:.5;cursor:wait}
 .filtre.active{background:#d9eee1;border-color:#087a43;color:#087a43}
 .vide{background:white;padding:20px;border-radius:12px;text-align:center;color:#666}
 footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
-
 .galerie{
  display:grid;
  grid-template-columns:repeat(3,1fr);
@@ -55,7 +52,6 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 }
 .photo-miniature:active{border-color:#087a43}
 .legende-photos{font-size:13px;color:#666;margin:5px 0 12px}
-
 .modal{
  display:none;
  position:fixed;
@@ -89,6 +85,20 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 .annuler{background:#777}
 .confirmer-refus{background:#b42318}
 #precisionAutre{display:none}
+
+/* Gestion des collaborateurs */
+#telephoneCollaborateur{
+ width:100%;
+ padding:13px;
+ border:1px solid #ccc;
+ border-radius:7px;
+ font-size:16px;
+ margin-top:8px;
+}
+#gestionCollaborateurs h2{color:#087a43;margin-top:0}
+#messageCollaborateur{margin-top:12px;line-height:1.5}
+#ajouterCollaborateur{background:#087a43}
+#retirerCollaborateur{background:#b42318}
 
 /* Agrandissement des photos */
 #visionneuse{
@@ -136,7 +146,6 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
  font-size:16px;
 }
 #compteurPhotos{color:white;font-size:14px}
-
 @media(min-width:600px){
  .filtres{grid-template-columns:repeat(4,1fr)}
  .galerie{grid-template-columns:repeat(4,1fr)}
@@ -159,6 +168,40 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <div id="resume"></div>
 </div>
 
+<!-- Gestion réservée au propriétaire -->
+<div class="card" id="gestionCollaborateurs" style="display:none">
+ <h2>Gestion des collaborateurs</h2>
+ <p>
+  Cette section est réservée au propriétaire d'ImmoConnect.
+  La personne doit déjà posséder un compte ImmoConnect.
+ </p>
+
+ <label for="telephoneCollaborateur">
+  Numéro de téléphone du collaborateur :
+ </label>
+
+ <input
+  type="tel"
+  id="telephoneCollaborateur"
+  placeholder="+229XXXXXXXX"
+  autocomplete="tel"
+ >
+
+ <div class="actions">
+  <button type="button" id="ajouterCollaborateur">
+   Ajouter comme collaborateur
+  </button>
+
+  <button type="button" id="retirerCollaborateur">
+   Retirer le collaborateur
+  </button>
+ </div>
+
+ <p id="messageCollaborateur" class="message">
+  Saisissez le numéro au format international, par exemple +229XXXXXXXX.
+ </p>
+</div>
+
 <div id="liste"></div>
 </main>
 
@@ -169,7 +212,6 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
  <div class="modal-contenu">
   <h2>Motif du refus</h2>
   <p>Choisissez la raison pour laquelle cette annonce n'est pas acceptée.</p>
-
   <label for="choixMotif">Sélectionner un motif :</label>
   <select id="choixMotif">
    <option value="">-- Choisir un motif --</option>
@@ -184,7 +226,6 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
    <option value="Annonce non conforme aux règles d'ImmoConnect">Annonce non conforme aux règles d'ImmoConnect</option>
    <option value="Autre motif">Autre motif</option>
   </select>
-
   <div id="precisionAutre">
    <label for="texteAutre">Préciser le motif :</label>
    <textarea id="texteAutre" maxlength="500" placeholder="Expliquez brièvement le motif du refus..."></textarea>
@@ -317,6 +358,7 @@ document.addEventListener("keydown",function(e){
  }
 });
 
+/* Vérification de l'accès administrateur */
 async function verifierAcces(){
  try{
   const {data,error}=await client.auth.getSession();
@@ -354,6 +396,17 @@ async function verifierAcces(){
   message.textContent="Accès administrateur confirmé !";
   message.className="message success";
 
+  /* Vérifier si le compte connecté est le propriétaire */
+  const {data:monRole,error:roleError}=await client
+   .from("admin_users")
+   .select("role")
+   .eq("user_id",session.user.id)
+   .maybeSingle();
+
+  if(!roleError && monRole && monRole.role==="owner"){
+   document.getElementById("gestionCollaborateurs").style.display="block";
+  }
+
   await chargerAnnonces();
 
  }catch(error){
@@ -362,6 +415,87 @@ async function verifierAcces(){
  }
 }
 
+/* Ajouter ou retirer un collaborateur */
+async function gererCollaborateur(action){
+
+ const champ=document.getElementById("telephoneCollaborateur");
+ const messageGestion=document.getElementById("messageCollaborateur");
+ const boutonAjouter=document.getElementById("ajouterCollaborateur");
+ const boutonRetirer=document.getElementById("retirerCollaborateur");
+
+ const telephone=champ.value.trim();
+
+ if(!telephone){
+  messageGestion.textContent="Veuillez saisir le numéro de téléphone.";
+  messageGestion.className="message error";
+  return;
+ }
+
+ if(!confirm(
+  action==="add"
+  ?"Confirmer l'ajout de ce collaborateur ?"
+  :"Confirmer le retrait de ce collaborateur ?"
+ )){
+  return;
+ }
+
+ boutonAjouter.disabled=true;
+ boutonRetirer.disabled=true;
+
+ messageGestion.textContent="Opération en cours...";
+ messageGestion.className="message";
+
+ try{
+  const {data,error}=await client.auth.getSession();
+
+  if(error || !data.session){
+   throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
+  }
+
+  const resultat=await fetch(
+   SUPABASE_URL+"/functions/v1/gestion-collaborateurs",
+   {
+    method:"POST",
+    headers:{
+     "Authorization":"Bearer "+data.session.access_token,
+     "apikey":SUPABASE_KEY,
+     "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+     action:action,
+     phone:telephone
+    })
+   }
+  );
+
+  const reponse=await resultat.json();
+
+  if(!resultat.ok){
+   throw new Error(reponse.error || "Une erreur est survenue.");
+  }
+
+  messageGestion.textContent=reponse.message || "Opération effectuée.";
+  messageGestion.className="message success";
+  champ.value="";
+
+ }catch(error){
+  messageGestion.textContent=error.message;
+  messageGestion.className="message error";
+ }finally{
+  boutonAjouter.disabled=false;
+  boutonRetirer.disabled=false;
+ }
+}
+
+document.getElementById("ajouterCollaborateur").addEventListener("click",()=>{
+ gererCollaborateur("add");
+});
+
+document.getElementById("retirerCollaborateur").addEventListener("click",()=>{
+ gererCollaborateur("remove");
+});
+
+/* Modifier la modération d'une annonce */
 async function changerModeration(id,nouveauStatut,bouton,motif=null){
 
  if(nouveauStatut==="approved"){
@@ -453,6 +587,7 @@ document.getElementById("confirmerRefus").addEventListener("click",async functio
  fermerMotif();
 });
 
+/* Résumé et filtres */
 function afficherResume(){
 
  const enAttente=toutesLesAnnonces.filter(a=>a.moderation_status==="pending").length;
@@ -486,6 +621,7 @@ function afficherResume(){
  });
 }
 
+/* Affichage des annonces */
 function afficherAnnonces(){
 
  const annonces=filtreActuel==="all"
@@ -510,7 +646,6 @@ function afficherAnnonces(){
 
   const photos=photosAnnonce(a.photos).filter(p=>typeof p==="string" && p.trim()!=="");
   const statut=a.moderation_status || "Non renseigné";
-
   const carte=document.createElement("div");
   carte.className="annonce";
 
@@ -594,6 +729,7 @@ function afficherAnnonces(){
  });
 }
 
+/* Chargement des annonces */
 async function chargerAnnonces(){
 
  liste.innerHTML="<div class='card'>Chargement des annonces...</div>";
