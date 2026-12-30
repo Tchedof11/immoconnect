@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administration - ImmoConnect</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f3f7f4;
+  color:#222;
+}
+header{
+  background:#087a43;
+  color:white;
+  padding:22px 15px;
+  text-align:center;
+}
+header h1{margin:0 0 7px}
+main{
+  max-width:650px;
+  margin:35px auto;
+  padding:20px;
+}
+.card{
+  background:white;
+  padding:25px;
+  border-radius:12px;
+  box-shadow:0 2px 12px #00000012;
+  text-align:center;
+}
+.message{
+  padding:15px;
+  border-radius:8px;
+  background:#eef3ef;
+  line-height:1.6;
+}
+.success{color:#087a43}
+.error{color:#b42318}
+button{
+  background:#087a43;
+  color:white;
+  border:0;
+  padding:12px 20px;
+  border-radius:7px;
+  font-size:16px;
+  cursor:pointer;
+}
+footer{
+  text-align:center;
+  color:#777;
+  margin-top:30px;
+  font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>ImmoConnect</h1>
+  <div>Espace d'administration</div>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Bienvenue dans l'administration</h2>
+    <p id="message" class="message">
+      Vérification de votre accès en cours...
+    </p>
+    <div id="contenu"></div>
+  </div>
+</main>
+
+<footer>
+  ImmoConnect - Votre logement, plus facilement.
+</footer>
+
+<script>
+const SUPABASE_URL =
+"https://kqxfisaoetsxjyvnzjuk.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function verifierAcces(){
+
+  const message = document.getElementById("message");
+  const contenu = document.getElementById("contenu");
+
+  try{
+
+    const {data: sessionData, error: sessionError} =
+      await client.auth.getSession();
+
+    if(sessionError || !sessionData.session){
+      message.innerHTML =
+        "Vous devez vous connecter avant d'accéder à l'administration.";
+
+      contenu.innerHTML =
+        '<p><a href="inscription.html">Aller à la connexion</a></p>';
+
+      return;
+    }
+
+    const session = sessionData.session;
+
+    const response = await fetch(
+      SUPABASE_URL + "/functions/v1/admin-verification",
+      {
+        method:"POST",
+        headers:{
+          "Authorization":"Bearer " + session.access_token,
+          "apikey":SUPABASE_KEY,
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({})
+      }
+    );
+
+    const resultat = await response.json();
+
+    if(!response.ok){
+      throw new Error(resultat.error || "Vérification impossible.");
+    }
+
+    if(resultat.is_admin !== true){
+      message.innerHTML =
+        '<span class="error">Accès refusé.</span><br>' +
+        "Ce compte n'est pas autorisé à administrer ImmoConnect.";
+
+      return;
+    }
+
+    message.innerHTML =
+      '<span class="success">Accès administrateur confirmé !</span>';
+
+    contenu.innerHTML =
+      "<h3>Tableau de bord administrateur</h3>" +
+      "<p>Votre compte administrateur est reconnu.</p>" +
+      "<p>Bienvenue dans votre espace de gestion ImmoConnect.</p>";
+
+  }catch(error){
+
+    message.innerHTML =
+      '<span class="error">Erreur de vérification :</span><br>' +
+      error.message;
+
+  }
+}
+
+verifierAcces();
+</script>
+
+</body>
+</html>
