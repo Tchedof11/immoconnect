@@ -78,6 +78,37 @@ function securiser(texte){
   })[c]);
 }
 
+function normaliser(texte){
+  return String(texte ?? "").toLowerCase().trim();
+}
+
+/* Vérifie le statut réel de l'annonce */
+function obtenirStatut(annonce){
+  const statut = normaliser(annonce.statut);
+
+  if(statut === "loué" || statut === "loue") return "Loué";
+  if(statut === "vendu") return "Vendu";
+  if(statut === "retiré" || statut === "retire") return "Retiré";
+
+  return "Disponible";
+}
+
+/* Ajoute automatiquement l'unité m² aux surfaces */
+function formaterValeurCaracteristique(titre,valeur){
+  const titreNormalise = normaliser(titre);
+  let valeurTexte = String(valeur ?? "").trim();
+
+  if(/surface|superficie/i.test(titreNormalise)){
+    if(valeurTexte && !/(m²|m2|mètres?\s*carrés?)/i.test(valeurTexte)){
+      valeurTexte += " m²";
+    }else{
+      valeurTexte = valeurTexte.replace(/m2/gi,"m²");
+    }
+  }
+
+  return valeurTexte;
+}
+
 function recupererPhotos(annonce){
   let photos = annonce.photos || [];
 
@@ -129,7 +160,7 @@ function analyserDescription(texte){
     }
 
     if(correspondance && !dansCaracteristiques &&
-      /^(catégorie chambre|categorie chambre|sanitaire|douche|équipements?|equipements?|cuisine|superficie|nombre de chambres|nombre de pièces|nombre de pieces|titre foncier|viabilisation)$/i.test(correspondance[1].trim())){
+      /^(catégorie chambre|categorie chambre|sanitaire|douche|équipements?|equipements?|cuisine|superficie|surface|nombre de chambres|nombre de pièces|nombre de pieces|titre foncier|viabilisation)$/i.test(correspondance[1].trim())){
 
       dansCaracteristiques = true;
       caracteristiques.push({
@@ -264,23 +295,37 @@ async function chargerBien(){
       return;
     }
 
+    /* Bloque les annonces louées, vendues ou retirées */
+    const statut = obtenirStatut(annonce);
+
+    if(statut !== "Disponible"){
+      afficherErreur(
+        statut === "Loué"
+          ? "Ce bien a déjà été loué. Il n'est plus disponible."
+          : statut === "Vendu"
+            ? "Ce bien a déjà été vendu. Il n'est plus disponible."
+            : "Cette annonce a été retirée et n'est plus accessible."
+      );
+      return;
+    }
+
     photosActuelles = recupererPhotos(annonce);
 
     const analyse = analyserDescription(annonce.description || "");
     const telephone = String(annonce.whatsapp || "").replace(/\D/g,"");
 
     const localisation = [
-      annonce.departement,
+      annonce.departement || annonce["département"],
       annonce.commune,
       annonce.arrondissement,
-      annonce.localite
+      annonce.localite || annonce["localité"]
     ].filter(Boolean).map(securiser).join(" - ");
 
     const caracteristiquesHTML = analyse.caracteristiques.length
       ? analyse.caracteristiques.map(c=>`
           <div class="ligne">
             <strong>${securiser(c.titre)} :</strong>
-            ${securiser(c.valeur)}
+            ${securiser(formaterValeurCaracteristique(c.titre,c.valeur))}
           </div>
         `).join("")
       : "<p>Les caractéristiques ne sont pas précisées.</p>";
