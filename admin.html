@@ -25,7 +25,13 @@ button{color:white;border:0;padding:11px 15px;border-radius:7px;font-size:14px;c
 .approuver{background:#087a43}
 .refuser{background:#b42318}
 button:disabled{opacity:.5;cursor:wait}
+.filtres{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:15px}
+.filtre{background:#e8efea;color:#234333;text-align:left;border:2px solid transparent;padding:13px;border-radius:9px}
+.filtre strong{display:block;font-size:20px;margin-top:5px}
+.filtre.active{background:#d9eee1;border-color:#087a43;color:#087a43}
+.vide{background:white;padding:20px;border-radius:12px;text-align:center;color:#666}
 footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
+@media(min-width:600px){.filtres{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -58,6 +64,9 @@ const client=window.supabase.createClient(
 const message=document.getElementById("message");
 const liste=document.getElementById("liste");
 const resume=document.getElementById("resume");
+
+let toutesLesAnnonces=[];
+let filtreActuel="all";
 
 function echapper(valeur){
  return String(valeur ?? "").replace(/[&<>"']/g,c=>({
@@ -152,32 +161,51 @@ async function changerModeration(id,nouveauStatut,bouton){
  await chargerAnnonces();
 }
 
-async function chargerAnnonces(){
- liste.innerHTML="<div class='card'>Chargement des annonces...</div>";
+function afficherResume(){
+ const enAttente=toutesLesAnnonces.filter(a=>a.moderation_status==="pending").length;
+ const approuvees=toutesLesAnnonces.filter(a=>a.moderation_status==="approved").length;
+ const refusees=toutesLesAnnonces.filter(a=>a.moderation_status==="rejected").length;
 
- const {data:annonces,error}=await client
-  .from("annonces")
-  .select("*")
-  .order("created_at",{ascending:false});
-
- if(error){
-  liste.innerHTML="<div class='card error'>Impossible de charger les annonces : "+echapper(error.message)+"</div>";
-  return;
- }
-
- const enAttente=annonces.filter(a=>a.moderation_status==="pending").length;
- const approuvees=annonces.filter(a=>a.moderation_status==="approved").length;
- const refusees=annonces.filter(a=>a.moderation_status==="rejected").length;
+ const filtres=[
+  {id:"all",nom:"Total",nombre:toutesLesAnnonces.length},
+  {id:"pending",nom:"En attente",nombre:enAttente},
+  {id:"approved",nom:"Approuvées",nombre:approuvees},
+  {id:"rejected",nom:"Refusées",nombre:refusees}
+ ];
 
  resume.innerHTML=`
-  <p><strong>${annonces.length}</strong> annonce(s) au total</p>
-  <p>En attente : <strong>${enAttente}</strong></p>
-  <p>Approuvées : <strong>${approuvees}</strong></p>
-  <p>Refusées : <strong>${refusees}</strong></p>
+  <div class="filtres">
+   ${filtres.map(f=>`
+    <button class="filtre ${filtreActuel===f.id?"active":""}" data-filtre="${f.id}">
+     ${f.nom}
+     <strong>${f.nombre}</strong>
+    </button>
+   `).join("")}
+  </div>
  `;
 
+ resume.querySelectorAll("[data-filtre]").forEach(b=>{
+  b.addEventListener("click",()=>{
+   filtreActuel=b.dataset.filtre;
+   afficherResume();
+   afficherAnnonces();
+  });
+ });
+}
+
+function afficherAnnonces(){
+ const annonces=filtreActuel==="all"
+  ?toutesLesAnnonces
+  :toutesLesAnnonces.filter(a=>a.moderation_status===filtreActuel);
+
  if(!annonces.length){
-  liste.innerHTML="<div class='card'>Aucune annonce enregistrée.</div>";
+  const textes={
+   all:"Aucune annonce enregistrée.",
+   pending:"Aucune annonce en attente.",
+   approved:"Aucune annonce approuvée.",
+   rejected:"Aucune annonce refusée."
+  };
+  liste.innerHTML=`<div class="vide">${textes[filtreActuel]}</div>`;
   return;
  }
 
@@ -190,6 +218,23 @@ async function chargerAnnonces(){
 
   const carte=document.createElement("div");
   carte.className="annonce";
+
+  let boutons="";
+
+  if(a.moderation_status==="pending"){
+   boutons=`
+    <button class="approuver" data-action="approve">Approuver</button>
+    <button class="refuser" data-action="reject">Refuser</button>
+   `;
+  }else if(a.moderation_status==="approved"){
+   boutons=`
+    <button class="refuser" data-action="reject">Refuser</button>
+   `;
+  }else if(a.moderation_status==="rejected"){
+   boutons=`
+    <button class="approuver" data-action="approve">Approuver</button>
+   `;
+  }
 
   carte.innerHTML=`
    <h3>${echapper(a.type_bien || "Bien immobilier")}</h3>
@@ -209,22 +254,45 @@ async function chargerAnnonces(){
     <p><strong>Statut du bien :</strong> ${echapper(a.statut || "Non renseigné")}</p>
     <p><strong>Nombre de photos :</strong> ${photos.length}</p>
    </div>
-   <div class="actions">
-    <button class="approuver" data-action="approve">Approuver</button>
-    <button class="refuser" data-action="reject">Refuser</button>
-   </div>
+   <div class="actions">${boutons}</div>
   `;
 
-  carte.querySelector('[data-action="approve"]').addEventListener("click",function(){
-   changerModeration(a.id,"approved",this);
-  });
+  const approuver=carte.querySelector('[data-action="approve"]');
+  const refuser=carte.querySelector('[data-action="reject"]');
 
-  carte.querySelector('[data-action="reject"]').addEventListener("click",function(){
-   changerModeration(a.id,"rejected",this);
-  });
+  if(approuver){
+   approuver.addEventListener("click",function(){
+    changerModeration(a.id,"approved",this);
+   });
+  }
+
+  if(refuser){
+   refuser.addEventListener("click",function(){
+    changerModeration(a.id,"rejected",this);
+   });
+  }
 
   liste.appendChild(carte);
  });
+}
+
+async function chargerAnnonces(){
+ liste.innerHTML="<div class='card'>Chargement des annonces...</div>";
+
+ const {data:annonces,error}=await client
+  .from("annonces")
+  .select("*")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  liste.innerHTML="<div class='card error'>Impossible de charger les annonces : "+echapper(error.message)+"</div>";
+  return;
+ }
+
+ toutesLesAnnonces=annonces || [];
+
+ afficherResume();
+ afficherAnnonces();
 }
 
 verifierAcces();
