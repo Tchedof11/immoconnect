@@ -47,7 +47,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:13px}
 
 <div id="formulaire">
 <h2>Décrivez votre bien immobilier</h2>
-<p class="note">Remplissez les informations ci-dessous pour publier votre annonce.</p>
+<p class="note">Remplissez les informations ci-dessous pour publier votre annonce. Votre annonce sera vérifiée par l'administration avant sa mise en ligne.</p>
 
 <form id="annonceForm">
 
@@ -133,7 +133,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:13px}
 <input id="whatsapp" type="tel" required placeholder="Exemple : 229XXXXXXXX">
 </div>
 
-<button class="primary" id="publierBtn" type="submit">Publier mon annonce</button>
+<button class="primary" id="publierBtn" type="submit">Soumettre mon annonce</button>
 </form>
 
 <div id="message"></div>
@@ -453,7 +453,7 @@ return;
 }
 
 boutonPublier.disabled=true;
-boutonPublier.textContent="Publication en cours...";
+boutonPublier.textContent="Envoi de votre annonce...";
 
 try{
 const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
@@ -475,6 +475,7 @@ const annonce={
 "nom_annonceur":document.getElementById("nom_annonceur").value.trim(),
 "whatsapp":document.getElementById("whatsapp").value.trim(),
 "statut":"Disponible",
+"moderation_status":"pending",
 "annonceur_id":utilisateurConnecte.id
 };
 
@@ -484,7 +485,7 @@ if(error) throw error;
 formulaire.reset();
 champsCaracteristiques.innerHTML='<p class="note">Choisissez d’abord le type de bien.</p>';
 document.getElementById("photoInfo").textContent="";
-afficherMessage("Votre annonce a été enregistrée avec succès !","success");
+afficherMessage("Votre annonce a bien été envoyée. Elle est maintenant en attente de validation par l'administration. Elle sera visible sur ImmoConnect après approbation.","success");
 window.scrollTo({top:0,behavior:"smooth"});
 
 }catch(erreur){
@@ -492,7 +493,7 @@ console.error(erreur);
 afficherMessage("Erreur : "+(erreur.message||"La publication a échoué."),"error");
 }finally{
 boutonPublier.disabled=false;
-boutonPublier.textContent="Publier mon annonce";
+boutonPublier.textContent="Soumettre mon annonce";
 }
 });
 
