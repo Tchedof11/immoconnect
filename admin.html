@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -20,140 +21,56 @@ main{max-width:850px;margin:25px auto;padding:15px}
 .statut{display:inline-block;padding:6px 10px;background:#e8f4ec;border-radius:20px;font-size:12px}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
 button{color:white;border:0;padding:11px 15px;border-radius:7px;font-size:14px;cursor:pointer}
-.approuver{background:#087a43}
-.refuser{background:#b42318}
 button:disabled{opacity:.5;cursor:wait}
+.approuver,.principal{background:#087a43}
+.refuser,.danger{background:#b42318}
 .filtres{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:15px}
 .filtre{background:#e8efea;color:#234333;text-align:left;border:2px solid transparent;padding:13px;border-radius:9px}
 .filtre strong{display:block;font-size:20px;margin-top:5px}
 .filtre.active{background:#d9eee1;border-color:#087a43;color:#087a43}
 .vide{background:white;padding:20px;border-radius:12px;text-align:center;color:#666}
 footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
-.galerie{
- display:grid;
- grid-template-columns:repeat(3,1fr);
- gap:9px;
- margin:12px 0;
-}
-.photo-miniature{
- padding:0;
- background:#eee;
- border-radius:8px;
- overflow:hidden;
- border:2px solid #e5e5e5;
-}
-.photo-miniature img{
- display:block;
- width:100%;
- height:115px;
- object-fit:cover;
- margin:0;
- border-radius:0;
-}
-.photo-miniature:active{border-color:#087a43}
+.galerie{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.photo-miniature{padding:0;background:#eee;border-radius:8px;overflow:hidden;border:2px solid #e5e5e5}
+.photo-miniature img{display:block;width:100%;height:115px;object-fit:cover}
 .legende-photos{font-size:13px;color:#666;margin:5px 0 12px}
-.modal{
- display:none;
- position:fixed;
- inset:0;
- background:#0009;
- z-index:1000;
- padding:20px;
- align-items:center;
- justify-content:center;
-}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:1000;padding:20px;align-items:center;justify-content:center}
 .modal.visible{display:flex}
-.modal-contenu{
- background:white;
- width:100%;
- max-width:450px;
- padding:22px;
- border-radius:12px;
-}
+.modal-contenu{background:white;width:100%;max-width:450px;padding:22px;border-radius:12px}
 .modal-contenu h2{color:#087a43;margin-top:0}
 .modal-contenu p{line-height:1.5}
 .modal-contenu label{display:block;font-weight:bold;margin:15px 0 7px}
-.modal-contenu select,.modal-contenu textarea{
- width:100%;
- padding:12px;
- border:1px solid #ccc;
- border-radius:7px;
- font-size:15px;
-}
-.modal-contenu textarea{min-height:90px;resize:vertical}
+.modal-contenu select,.modal-contenu textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:7px;font-size:15px}
+.modal-contenu textarea{min-height:90px}
 .modal-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .annuler{background:#777}
 .confirmer-refus{background:#b42318}
 #precisionAutre{display:none}
-
-/* Gestion des collaborateurs */
-#telephoneCollaborateur{
- width:100%;
- padding:13px;
- border:1px solid #ccc;
- border-radius:7px;
- font-size:16px;
- margin-top:8px;
-}
+#telephoneCollaborateur{width:100%;padding:13px;border:1px solid #ccc;border-radius:7px;font-size:16px;margin-top:8px}
 #gestionCollaborateurs h2{color:#087a43;margin-top:0}
 #messageCollaborateur{margin-top:12px;line-height:1.5}
-#ajouterCollaborateur{background:#087a43}
-#retirerCollaborateur{background:#b42318}
-
-/* Agrandissement des photos */
-#visionneuse{
- display:none;
- position:fixed;
- inset:0;
- z-index:2000;
- background:rgba(0,0,0,.95);
- align-items:center;
- justify-content:center;
- flex-direction:column;
- padding:15px;
-}
+#visionneuse{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.95);align-items:center;justify-content:center;flex-direction:column;padding:15px}
 #visionneuse.visible{display:flex}
-#photoAgrandie{
- max-width:100%;
- max-height:78vh;
- object-fit:contain;
- border-radius:5px;
-}
-.visionneuse-haut{
- width:100%;
- max-width:850px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- color:white;
- margin-bottom:15px;
-}
-.fermer-photo{
- background:#b42318;
- font-size:20px;
- padding:9px 15px;
-}
-.navigation-photos{
- display:flex;
- justify-content:center;
- align-items:center;
- gap:18px;
- margin-top:18px;
- color:white;
-}
-.navigation-photos button{
- background:#087a43;
- font-size:16px;
-}
-#compteurPhotos{color:white;font-size:14px}
+#photoAgrandie{max-width:100%;max-height:78vh;object-fit:contain}
+.visionneuse-haut{width:100%;max-width:850px;display:flex;justify-content:space-between;align-items:center;color:white;margin-bottom:15px}
+.fermer-photo{background:#b42318;font-size:20px}
+.navigation-photos{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:18px;color:white}
+.navigation-photos button{background:#087a43}
+#compteurPhotos{color:white}
+#telephoneCollaborateur{margin-bottom:5px}
+.bouton-large{width:100%;text-align:left;background:#087a43;padding:15px;font-size:16px;margin-top:8px}
+.bouton-secondaire{background:#e8efea;color:#234333;width:100%;text-align:left;padding:14px;margin-top:9px}
+.demande{background:white;padding:17px;border-radius:10px;margin:12px 0;box-shadow:0 2px 8px #00000010}
+.demande h3{margin-top:0;color:#087a43}
+#sousMenuRecuperation{display:none;margin-top:12px}
+#zoneRecuperation{display:none}
 @media(min-width:600px){
- .filtres{grid-template-columns:repeat(4,1fr)}
- .galerie{grid-template-columns:repeat(4,1fr)}
- .photo-miniature img{height:140px}
+.filtres{grid-template-columns:repeat(4,1fr)}
+.galerie{grid-template-columns:repeat(4,1fr)}
+.photo-miniature img{height:140px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
@@ -168,38 +85,38 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <div id="resume"></div>
 </div>
 
+<!-- Récupération de mot de passe -->
+<div class="card" id="zoneRecuperation">
+<h2>Récupération des comptes</h2>
+<button type="button" class="bouton-large" id="ouvrirRecuperation">
+🔑 Demandes de récupération
+</button>
+
+<div id="sousMenuRecuperation">
+<button type="button" class="bouton-secondaire" id="voirDemandes">
+📥 Voir les demandes en attente
+</button>
+<button type="button" class="bouton-secondaire" id="voirTraitees">
+✅ Demandes traitées
+</button>
+<button type="button" class="bouton-secondaire" id="retourMenuRecuperation">
+← Retour
+</button>
+</div>
+<div id="listeDemandes"></div>
+</div>
+
 <!-- Gestion réservée au propriétaire -->
 <div class="card" id="gestionCollaborateurs" style="display:none">
- <h2>Gestion des collaborateurs</h2>
- <p>
-  Cette section est réservée au propriétaire d'ImmoConnect.
-  La personne doit déjà posséder un compte ImmoConnect.
- </p>
-
- <label for="telephoneCollaborateur">
-  Numéro de téléphone du collaborateur :
- </label>
-
- <input
-  type="tel"
-  id="telephoneCollaborateur"
-  placeholder="+229XXXXXXXX"
-  autocomplete="tel"
- >
-
- <div class="actions">
-  <button type="button" id="ajouterCollaborateur">
-   Ajouter comme collaborateur
-  </button>
-
-  <button type="button" id="retirerCollaborateur">
-   Retirer le collaborateur
-  </button>
- </div>
-
- <p id="messageCollaborateur" class="message">
-  Saisissez le numéro au format international, par exemple +229XXXXXXXX.
- </p>
+<h2>Gestion des collaborateurs</h2>
+<p>Cette section est réservée au propriétaire d'ImmoConnect. La personne doit déjà posséder un compte ImmoConnect.</p>
+<label for="telephoneCollaborateur">Numéro de téléphone du collaborateur :</label>
+<input type="tel" id="telephoneCollaborateur" placeholder="+229XXXXXXXX" autocomplete="tel">
+<div class="actions">
+<button type="button" id="ajouterCollaborateur" class="approuver">Ajouter comme collaborateur</button>
+<button type="button" id="retirerCollaborateur" class="refuser">Retirer le collaborateur</button>
+</div>
+<p id="messageCollaborateur" class="message">Saisissez le numéro au format international, par exemple +229XXXXXXXX.</p>
 </div>
 
 <div id="liste"></div>
@@ -207,61 +124,52 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 
 <footer>ImmoConnect - Votre logement, plus facilement.</footer>
 
-<!-- Fenêtre de sélection du motif -->
 <div class="modal" id="modalRefus">
- <div class="modal-contenu">
-  <h2>Motif du refus</h2>
-  <p>Choisissez la raison pour laquelle cette annonce n'est pas acceptée.</p>
-  <label for="choixMotif">Sélectionner un motif :</label>
-  <select id="choixMotif">
-   <option value="">-- Choisir un motif --</option>
-   <option value="Photos floues ou de mauvaise qualité">Photos floues ou de mauvaise qualité</option>
-   <option value="Photos insuffisantes">Photos insuffisantes</option>
-   <option value="Informations incomplètes">Informations incomplètes</option>
-   <option value="Informations incorrectes">Informations incorrectes</option>
-   <option value="Prix incorrect ou incohérent">Prix incorrect ou incohérent</option>
-   <option value="Localisation imprécise">Localisation imprécise</option>
-   <option value="Annonce en double">Annonce en double</option>
-   <option value="Bien immobilier non vérifiable">Bien immobilier non vérifiable</option>
-   <option value="Annonce non conforme aux règles d'ImmoConnect">Annonce non conforme aux règles d'ImmoConnect</option>
-   <option value="Autre motif">Autre motif</option>
-  </select>
-  <div id="precisionAutre">
-   <label for="texteAutre">Préciser le motif :</label>
-   <textarea id="texteAutre" maxlength="500" placeholder="Expliquez brièvement le motif du refus..."></textarea>
-  </div>
-
-  <div class="modal-actions">
-   <button class="annuler" id="annulerRefus">Annuler</button>
-   <button class="confirmer-refus" id="confirmerRefus">Confirmer le refus</button>
-  </div>
- </div>
+<div class="modal-contenu">
+<h2>Motif du refus</h2>
+<p>Choisissez la raison pour laquelle cette annonce n'est pas acceptée.</p>
+<label for="choixMotif">Sélectionner un motif :</label>
+<select id="choixMotif">
+<option value="">-- Choisir un motif --</option>
+<option>Photos floues ou de mauvaise qualité</option>
+<option>Photos insuffisantes</option>
+<option>Informations incomplètes</option>
+<option>Informations incorrectes</option>
+<option>Prix incorrect ou incohérent</option>
+<option>Localisation imprécise</option>
+<option>Annonce en double</option>
+<option>Bien immobilier non vérifiable</option>
+<option>Annonce non conforme aux règles d'ImmoConnect</option>
+<option>Autre motif</option>
+</select>
+<div id="precisionAutre">
+<label for="texteAutre">Préciser le motif :</label>
+<textarea id="texteAutre" maxlength="500" placeholder="Expliquez brièvement le motif du refus..."></textarea>
+</div>
+<div class="modal-actions">
+<button class="annuler" id="annulerRefus">Annuler</button>
+<button class="confirmer-refus" id="confirmerRefus">Confirmer le refus</button>
+</div>
+</div>
 </div>
 
-<!-- Visionneuse des photos -->
 <div id="visionneuse">
- <div class="visionneuse-haut">
-  <strong>Photos de l'annonce</strong>
-  <button class="fermer-photo" id="fermerPhoto">✕ Fermer</button>
- </div>
-
- <img id="photoAgrandie" src="" alt="Photo agrandie du bien">
-
- <div class="navigation-photos">
-  <button id="photoPrecedente">❮ Précédente</button>
-  <span id="compteurPhotos">1 / 1</span>
-  <button id="photoSuivante">Suivante ❯</button>
- </div>
+<div class="visionneuse-haut">
+<strong>Photos de l'annonce</strong>
+<button class="fermer-photo" id="fermerPhoto">✕ Fermer</button>
+</div>
+<img id="photoAgrandie" src="" alt="Photo agrandie du bien">
+<div class="navigation-photos">
+<button id="photoPrecedente">❮ Précédente</button>
+<span id="compteurPhotos">1 / 1</span>
+<button id="photoSuivante">Suivante ❯</button>
+</div>
 </div>
 
 <script>
 const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
-
-const client=window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const message=document.getElementById("message");
 const liste=document.getElementById("liste");
@@ -270,484 +178,379 @@ const resume=document.getElementById("resume");
 let toutesLesAnnonces=[];
 let filtreActuel="all";
 let annonceEnCoursDeRefus=null;
-
 let photosVisionneuse=[];
 let indexPhotoActuelle=0;
+let sessionAdmin=null;
 
 function echapper(valeur){
- return String(valeur ?? "").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+return String(valeur??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
 function photosAnnonce(photos){
- if(Array.isArray(photos)) return photos;
-
- if(typeof photos==="string"){
-  try{
-   const resultat=JSON.parse(photos);
-   return Array.isArray(resultat)?resultat:[];
-  }catch(e){
-   return photos.startsWith("http")?[photos]:[];
-  }
- }
-
- return [];
+if(Array.isArray(photos))return photos;
+if(typeof photos==="string"){
+try{const r=JSON.parse(photos);return Array.isArray(r)?r:[]}
+catch(e){return photos.startsWith("http")?[photos]:[]}
+}
+return [];
 }
 
-/* Ouvrir une photo en grand */
 function ouvrirPhoto(photos,index){
- photosVisionneuse=photos;
- indexPhotoActuelle=index;
- actualiserVisionneuse();
- document.getElementById("visionneuse").classList.add("visible");
+photosVisionneuse=photos;
+indexPhotoActuelle=index;
+actualiserVisionneuse();
+document.getElementById("visionneuse").classList.add("visible");
 }
 
 function actualiserVisionneuse(){
- if(!photosVisionneuse.length) return;
-
- document.getElementById("photoAgrandie").src=
-  photosVisionneuse[indexPhotoActuelle];
-
- document.getElementById("compteurPhotos").textContent=
-  (indexPhotoActuelle+1)+" / "+photosVisionneuse.length;
-
- document.getElementById("photoPrecedente").style.visibility=
-  photosVisionneuse.length>1?"visible":"hidden";
-
- document.getElementById("photoSuivante").style.visibility=
-  photosVisionneuse.length>1?"visible":"hidden";
+if(!photosVisionneuse.length)return;
+document.getElementById("photoAgrandie").src=photosVisionneuse[indexPhotoActuelle];
+document.getElementById("compteurPhotos").textContent=(indexPhotoActuelle+1)+" / "+photosVisionneuse.length;
+document.getElementById("photoPrecedente").style.visibility=photosVisionneuse.length>1?"visible":"hidden";
+document.getElementById("photoSuivante").style.visibility=photosVisionneuse.length>1?"visible":"hidden";
 }
 
 function fermerVisionneuse(){
- document.getElementById("visionneuse").classList.remove("visible");
- document.getElementById("photoAgrandie").src="";
+document.getElementById("visionneuse").classList.remove("visible");
+document.getElementById("photoAgrandie").src="";
 }
 
 document.getElementById("fermerPhoto").addEventListener("click",fermerVisionneuse);
-
 document.getElementById("photoPrecedente").addEventListener("click",()=>{
- if(!photosVisionneuse.length) return;
- indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
- actualiserVisionneuse();
+if(!photosVisionneuse.length)return;
+indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
+actualiserVisionneuse();
 });
-
 document.getElementById("photoSuivante").addEventListener("click",()=>{
- if(!photosVisionneuse.length) return;
- indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
- actualiserVisionneuse();
+if(!photosVisionneuse.length)return;
+indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
+actualiserVisionneuse();
 });
-
 document.getElementById("visionneuse").addEventListener("click",function(e){
- if(e.target===this) fermerVisionneuse();
+if(e.target===this)fermerVisionneuse();
 });
-
-document.addEventListener("keydown",function(e){
- if(!document.getElementById("visionneuse").classList.contains("visible")) return;
-
- if(e.key==="Escape") fermerVisionneuse();
-
- if(e.key==="ArrowRight"){
-  indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
-  actualiserVisionneuse();
- }
-
- if(e.key==="ArrowLeft"){
-  indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
-  actualiserVisionneuse();
- }
+document.addEventListener("keydown",e=>{
+if(!document.getElementById("visionneuse").classList.contains("visible"))return;
+if(e.key==="Escape")fermerVisionneuse();
+if(e.key==="ArrowRight"){
+indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
+actualiserVisionneuse();
+}
+if(e.key==="ArrowLeft"){
+indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
+actualiserVisionneuse();
+}
 });
 
 /* Vérification de l'accès administrateur */
 async function verifierAcces(){
- try{
-  const {data,error}=await client.auth.getSession();
+try{
+const {data,error}=await client.auth.getSession();
+if(error||!data.session){
+message.textContent="Vous devez vous connecter pour accéder à l'administration.";
+liste.innerHTML='<div class="card"><a href="inscription.html">Aller à la connexion</a></div>';
+return;
+}
+sessionAdmin=data.session;
+const verification=await fetch(SUPABASE_URL+"/functions/v1/admin-verification",{
+method:"POST",
+headers:{
+"Authorization":"Bearer "+sessionAdmin.access_token,
+"apikey":SUPABASE_KEY,
+"Content-Type":"application/json"
+},
+body:JSON.stringify({})
+});
+const resultat=await verification.json();
+if(!verification.ok||resultat.is_admin!==true){
+message.textContent="Accès refusé. Vous n'êtes pas autorisé à administrer ImmoConnect.";
+message.className="message error";
+liste.innerHTML="";
+return;
+}
+message.textContent="Accès administrateur confirmé !";
+message.className="message success";
 
-  if(error || !data.session){
-   message.textContent="Vous devez vous connecter pour accéder à l'administration.";
-   liste.innerHTML='<div class="card"><a href="inscription.html">Aller à la connexion</a></div>';
-   return;
-  }
+document.getElementById("zoneRecuperation").style.display="block";
 
-  const session=data.session;
+const {data:monRole,error:roleError}=await client.from("admin_users")
+.select("role").eq("user_id",sessionAdmin.user.id).maybeSingle();
 
-  const verification=await fetch(
-   SUPABASE_URL+"/functions/v1/admin-verification",
-   {
-    method:"POST",
-    headers:{
-     "Authorization":"Bearer "+session.access_token,
-     "apikey":SUPABASE_KEY,
-     "Content-Type":"application/json"
-    },
-    body:JSON.stringify({})
-   }
-  );
-
-  const resultat=await verification.json();
-
-  if(!verification.ok || resultat.is_admin!==true){
-   message.textContent="Accès refusé. Vous n'êtes pas autorisé à administrer ImmoConnect.";
-   message.className="message error";
-   liste.innerHTML="";
-   return;
-  }
-
-  message.textContent="Accès administrateur confirmé !";
-  message.className="message success";
-
-  /* Vérifier si le compte connecté est le propriétaire */
-  const {data:monRole,error:roleError}=await client
-   .from("admin_users")
-   .select("role")
-   .eq("user_id",session.user.id)
-   .maybeSingle();
-
-  if(!roleError && monRole && monRole.role==="owner"){
-   document.getElementById("gestionCollaborateurs").style.display="block";
-  }
-
-  await chargerAnnonces();
-
- }catch(error){
-  message.textContent="Erreur de vérification : "+error.message;
-  message.className="message error";
- }
+if(!roleError&&monRole&&monRole.role==="owner"){
+document.getElementById("gestionCollaborateurs").style.display="block";
+}
+await chargerAnnonces();
+}catch(error){
+message.textContent="Erreur de vérification : "+error.message;
+message.className="message error";
+}
 }
 
-/* Ajouter ou retirer un collaborateur */
+/* Gestion des collaborateurs */
 async function gererCollaborateur(action){
+const champ=document.getElementById("telephoneCollaborateur");
+const messageGestion=document.getElementById("messageCollaborateur");
+const boutonAjouter=document.getElementById("ajouterCollaborateur");
+const boutonRetirer=document.getElementById("retirerCollaborateur");
+const telephone=champ.value.trim();
 
- const champ=document.getElementById("telephoneCollaborateur");
- const messageGestion=document.getElementById("messageCollaborateur");
- const boutonAjouter=document.getElementById("ajouterCollaborateur");
- const boutonRetirer=document.getElementById("retirerCollaborateur");
+if(!telephone){
+messageGestion.textContent="Veuillez saisir le numéro de téléphone.";
+messageGestion.className="message error";
+return;
+}
+if(!confirm(action==="add"?"Confirmer l'ajout de ce collaborateur ?":"Confirmer le retrait de ce collaborateur ?"))return;
 
- const telephone=champ.value.trim();
+boutonAjouter.disabled=true;
+boutonRetirer.disabled=true;
+messageGestion.textContent="Opération en cours...";
+messageGestion.className="message";
 
- if(!telephone){
-  messageGestion.textContent="Veuillez saisir le numéro de téléphone.";
-  messageGestion.className="message error";
-  return;
- }
+try{
+const {data,error}=await client.auth.getSession();
+if(error||!data.session)throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
 
- if(!confirm(
-  action==="add"
-  ?"Confirmer l'ajout de ce collaborateur ?"
-  :"Confirmer le retrait de ce collaborateur ?"
- )){
-  return;
- }
+const resultat=await fetch(SUPABASE_URL+"/functions/v1/gestion-collaborateurs",{
+method:"POST",
+headers:{
+"Authorization":"Bearer "+data.session.access_token,
+"apikey":SUPABASE_KEY,
+"Content-Type":"application/json"
+},
+body:JSON.stringify({action:action,phone:telephone})
+});
+const reponse=await resultat.json();
+if(!resultat.ok)throw new Error(reponse.error||"Une erreur est survenue.");
+messageGestion.textContent=reponse.message||"Opération effectuée.";
+messageGestion.className="message success";
+champ.value="";
+}catch(error){
+messageGestion.textContent=error.message;
+messageGestion.className="message error";
+}finally{
+boutonAjouter.disabled=false;
+boutonRetirer.disabled=false;
+}
+}
+document.getElementById("ajouterCollaborateur").addEventListener("click",()=>gererCollaborateur("add"));
+document.getElementById("retirerCollaborateur").addEventListener("click",()=>gererCollaborateur("remove"));
 
- boutonAjouter.disabled=true;
- boutonRetirer.disabled=true;
+/* Menu et demandes de récupération */
+const sousMenu=document.getElementById("sousMenuRecuperation");
+const listeDemandes=document.getElementById("listeDemandes");
 
- messageGestion.textContent="Opération en cours...";
- messageGestion.className="message";
+document.getElementById("ouvrirRecuperation").addEventListener("click",()=>{
+sousMenu.style.display="block";
+listeDemandes.innerHTML="";
+document.getElementById("ouvrirRecuperation").style.display="none";
+});
 
- try{
-  const {data,error}=await client.auth.getSession();
+document.getElementById("retourMenuRecuperation").addEventListener("click",()=>{
+sousMenu.style.display="none";
+listeDemandes.innerHTML="";
+document.getElementById("ouvrirRecuperation").style.display="block";
+});
 
-  if(error || !data.session){
-   throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
-  }
+document.getElementById("voirDemandes").addEventListener("click",()=>chargerDemandes("en_attente"));
+document.getElementById("voirTraitees").addEventListener("click",()=>chargerDemandes("traitee"));
 
-  const resultat=await fetch(
-   SUPABASE_URL+"/functions/v1/gestion-collaborateurs",
-   {
-    method:"POST",
-    headers:{
-     "Authorization":"Bearer "+data.session.access_token,
-     "apikey":SUPABASE_KEY,
-     "Content-Type":"application/json"
-    },
-    body:JSON.stringify({
-     action:action,
-     phone:telephone
-    })
-   }
-  );
+async function chargerDemandes(statut){
+listeDemandes.innerHTML='<p class="message">Chargement des demandes...</p>';
+const {data,error}=await client.from("demandes_recuperation")
+.select("*").eq("statut",statut).order("created_at",{ascending:false});
 
-  const reponse=await resultat.json();
-
-  if(!resultat.ok){
-   throw new Error(reponse.error || "Une erreur est survenue.");
-  }
-
-  messageGestion.textContent=reponse.message || "Opération effectuée.";
-  messageGestion.className="message success";
-  champ.value="";
-
- }catch(error){
-  messageGestion.textContent=error.message;
-  messageGestion.className="message error";
- }finally{
-  boutonAjouter.disabled=false;
-  boutonRetirer.disabled=false;
- }
+if(error){
+listeDemandes.innerHTML='<p class="message error">Impossible de charger les demandes : '+echapper(error.message)+'</p>';
+return;
+}
+if(!data||!data.length){
+listeDemandes.innerHTML='<div class="vide">'+(statut==="en_attente"?"Aucune demande en attente.":"Aucune demande traitée.")+'</div>';
+return;
 }
 
-document.getElementById("ajouterCollaborateur").addEventListener("click",()=>{
- gererCollaborateur("add");
+listeDemandes.innerHTML="";
+data.forEach(d=>{
+const carte=document.createElement("div");
+carte.className="demande";
+carte.innerHTML=`
+<h3>Demande de récupération</h3>
+<p><strong>Téléphone :</strong> ${echapper(d.telephone)}</p>
+<p><strong>Date :</strong> ${echapper(new Date(d.created_at).toLocaleString("fr-FR"))}</p>
+<p><strong>Statut :</strong> <span class="statut">${d.statut==="traitee"?"Traitée":"En attente"}</span></p>
+${d.statut==="en_attente"?'<button class="approuver" type="button">Marquer comme traitée</button>':''}
+`;
+const bouton=carte.querySelector("button");
+if(bouton){
+bouton.addEventListener("click",()=>traiterDemande(d.id,bouton));
+}
+listeDemandes.appendChild(carte);
 });
+}
 
-document.getElementById("retirerCollaborateur").addEventListener("click",()=>{
- gererCollaborateur("remove");
-});
+async function traiterDemande(id,bouton){
+if(!confirm("Confirmer que cette demande a été traitée ?"))return;
+bouton.disabled=true;
+const {error}=await client.from("demandes_recuperation")
+.update({
+statut:"traitee",
+traite_le:new Date().toISOString(),
+traite_par:sessionAdmin.user.id
+}).eq("id",id);
 
-/* Modifier la modération d'une annonce */
+if(error){
+alert("Impossible de traiter la demande : "+error.message);
+bouton.disabled=false;
+return;
+}
+alert("Demande marquée comme traitée.");
+chargerDemandes("en_attente");
+}
+
+/* Modération des annonces */
 async function changerModeration(id,nouveauStatut,bouton,motif=null){
+if(nouveauStatut==="approved"&&!confirm("Confirmer l'approbation de cette annonce ?"))return;
+bouton.disabled=true;
+const {error}=await client.from("annonces").update({
+moderation_status:nouveauStatut,
+motif_refus:motif
+}).eq("id",id);
 
- if(nouveauStatut==="approved"){
-  if(!confirm("Confirmer l'approbation de cette annonce ?")) return;
- }
-
- bouton.disabled=true;
-
- const modifications={
-  moderation_status:nouveauStatut,
-  motif_refus:motif
- };
-
- const {error}=await client
-  .from("annonces")
-  .update(modifications)
-  .eq("id",id);
-
- if(error){
-  alert("Modification impossible : "+error.message);
-  bouton.disabled=false;
-  return;
- }
-
- alert(
-  nouveauStatut==="approved"
-  ?"Annonce approuvée."
-  :"Annonce refusée. Le motif a été enregistré."
- );
-
- await chargerAnnonces();
+if(error){
+alert("Modification impossible : "+error.message);
+bouton.disabled=false;
+return;
+}
+alert(nouveauStatut==="approved"?"Annonce approuvée.":"Annonce refusée. Le motif a été enregistré.");
+await chargerAnnonces();
 }
 
 function ouvrirMotif(id,bouton){
- annonceEnCoursDeRefus={id:id,bouton:bouton};
-
- document.getElementById("choixMotif").value="";
- document.getElementById("texteAutre").value="";
- document.getElementById("precisionAutre").style.display="none";
-
- document.getElementById("modalRefus").classList.add("visible");
+annonceEnCoursDeRefus={id:id,bouton:bouton};
+document.getElementById("choixMotif").value="";
+document.getElementById("texteAutre").value="";
+document.getElementById("precisionAutre").style.display="none";
+document.getElementById("modalRefus").classList.add("visible");
 }
-
 function fermerMotif(){
- document.getElementById("modalRefus").classList.remove("visible");
- annonceEnCoursDeRefus=null;
+document.getElementById("modalRefus").classList.remove("visible");
+annonceEnCoursDeRefus=null;
 }
-
 document.getElementById("choixMotif").addEventListener("change",function(){
- document.getElementById("precisionAutre").style.display=
-  this.value==="Autre motif"?"block":"none";
+document.getElementById("precisionAutre").style.display=this.value==="Autre motif"?"block":"none";
 });
-
 document.getElementById("annulerRefus").addEventListener("click",fermerMotif);
 
 document.getElementById("confirmerRefus").addEventListener("click",async function(){
-
- if(!annonceEnCoursDeRefus) return;
-
- const choix=document.getElementById("choixMotif").value;
- const precision=document.getElementById("texteAutre").value.trim();
-
- if(!choix){
-  alert("Veuillez sélectionner un motif de refus.");
-  return;
- }
-
- let motif=choix;
-
- if(choix==="Autre motif"){
-  if(!precision){
-   alert("Veuillez préciser le motif du refus.");
-   return;
-  }
-  motif=precision;
- }
-
- const annonce=annonceEnCoursDeRefus;
- this.disabled=true;
-
- await changerModeration(
-  annonce.id,
-  "rejected",
-  annonce.bouton,
-  motif
- );
-
- this.disabled=false;
- fermerMotif();
+if(!annonceEnCoursDeRefus)return;
+const choix=document.getElementById("choixMotif").value;
+const precision=document.getElementById("texteAutre").value.trim();
+if(!choix){alert("Veuillez sélectionner un motif de refus.");return;}
+let motif=choix;
+if(choix==="Autre motif"){
+if(!precision){alert("Veuillez préciser le motif du refus.");return;}
+motif=precision;
+}
+const annonce=annonceEnCoursDeRefus;
+this.disabled=true;
+await changerModeration(annonce.id,"rejected",annonce.bouton,motif);
+this.disabled=false;
+fermerMotif();
 });
 
 /* Résumé et filtres */
 function afficherResume(){
-
- const enAttente=toutesLesAnnonces.filter(a=>a.moderation_status==="pending").length;
- const approuvees=toutesLesAnnonces.filter(a=>a.moderation_status==="approved").length;
- const refusees=toutesLesAnnonces.filter(a=>a.moderation_status==="rejected").length;
-
- const filtres=[
-  {id:"all",nom:"Total",nombre:toutesLesAnnonces.length},
-  {id:"pending",nom:"En attente",nombre:enAttente},
-  {id:"approved",nom:"Approuvées",nombre:approuvees},
-  {id:"rejected",nom:"Refusées",nombre:refusees}
- ];
-
- resume.innerHTML=`
-  <div class="filtres">
-   ${filtres.map(f=>`
-    <button class="filtre ${filtreActuel===f.id?"active":""}" data-filtre="${f.id}">
-     ${f.nom}
-     <strong>${f.nombre}</strong>
-    </button>
-   `).join("")}
-  </div>
- `;
-
- resume.querySelectorAll("[data-filtre]").forEach(b=>{
-  b.addEventListener("click",()=>{
-   filtreActuel=b.dataset.filtre;
-   afficherResume();
-   afficherAnnonces();
-  });
- });
+const enAttente=toutesLesAnnonces.filter(a=>a.moderation_status==="pending").length;
+const approuvees=toutesLesAnnonces.filter(a=>a.moderation_status==="approved").length;
+const refusees=toutesLesAnnonces.filter(a=>a.moderation_status==="rejected").length;
+const filtres=[
+{id:"all",nom:"Total",nombre:toutesLesAnnonces.length},
+{id:"pending",nom:"En attente",nombre:enAttente},
+{id:"approved",nom:"Approuvées",nombre:approuvees},
+{id:"rejected",nom:"Refusées",nombre:refusees}
+];
+resume.innerHTML='<div class="filtres">'+filtres.map(f=>`
+<button class="filtre ${filtreActuel===f.id?"active":""}" data-filtre="${f.id}">
+${f.nom}<strong>${f.nombre}</strong>
+</button>`).join("")+'</div>';
+resume.querySelectorAll("[data-filtre]").forEach(b=>{
+b.addEventListener("click",()=>{
+filtreActuel=b.dataset.filtre;
+afficherResume();
+afficherAnnonces();
+});
+});
 }
 
 /* Affichage des annonces */
 function afficherAnnonces(){
+const annonces=filtreActuel==="all"?toutesLesAnnonces:toutesLesAnnonces.filter(a=>a.moderation_status===filtreActuel);
+if(!annonces.length){
+const textes={all:"Aucune annonce enregistrée.",pending:"Aucune annonce en attente.",approved:"Aucune annonce approuvée.",rejected:"Aucune annonce refusée."};
+liste.innerHTML='<div class="vide">'+textes[filtreActuel]+'</div>';
+return;
+}
+liste.innerHTML="";
+annonces.forEach(a=>{
+const photos=photosAnnonce(a.photos).filter(p=>typeof p==="string"&&p.trim()!=="");
+const statut=a.moderation_status||"Non renseigné";
+const carte=document.createElement("div");
+carte.className="annonce";
+let boutons="";
+if(a.moderation_status==="pending"){
+boutons='<button class="approuver" data-action="approve">Approuver</button><button class="refuser" data-action="reject">Refuser</button>';
+}else if(a.moderation_status==="approved"){
+boutons='<button class="refuser" data-action="reject">Refuser</button>';
+}else if(a.moderation_status==="rejected"){
+boutons='<button class="approuver" data-action="approve">Approuver</button>';
+}
+const galerie=photos.length?`<div class="galerie">${photos.map((photo,i)=>`
+<button class="photo-miniature" type="button" data-photo-index="${i}" aria-label="Agrandir la photo ${i+1}">
+<img src="${echapper(photo)}" alt="Photo ${i+1}" loading="lazy">
+</button>`).join("")}</div><p class="legende-photos">Touchez une photo pour l'agrandir.</p>`:'<p class="legende-photos">Aucune photo disponible.</p>';
 
- const annonces=filtreActuel==="all"
-  ?toutesLesAnnonces
-  :toutesLesAnnonces.filter(a=>a.moderation_status===filtreActuel);
+carte.innerHTML=`
+<h3>${echapper(a.type_bien||"Bien immobilier")}</h3>
+${galerie}
+<div class="info">
+<p><strong>Identifiant :</strong> ${echapper(a.id)}</p>
+<p><strong>Prix :</strong> ${echapper(a.prix)} FCFA</p>
+<p><strong>Département :</strong> ${echapper(a.departement)}</p>
+<p><strong>Commune :</strong> ${echapper(a.commune)}</p>
+<p><strong>Arrondissement :</strong> ${echapper(a.arrondissement)}</p>
+<p><strong>Localité :</strong> ${echapper(a.localite)}</p>
+<p><strong>Annonceur :</strong> ${echapper(a.nom_annonceur)}</p>
+<p><strong>WhatsApp :</strong> ${echapper(a.whatsapp)}</p>
+<p><strong>Description :</strong> ${echapper(a.description)}</p>
+<p><strong>Date :</strong> ${a.created_at?echapper(new Date(a.created_at).toLocaleString("fr-FR")):"Non renseignée"}</p>
+<p><strong>Modération :</strong> <span class="statut">${echapper(statut)}</span></p>
+${a.moderation_status==="rejected"&&a.motif_refus?`<p><strong>Motif du refus :</strong> ${echapper(a.motif_refus)}</p>`:""}
+<p><strong>Statut du bien :</strong> ${echapper(a.statut||"Non renseigné")}</p>
+<p><strong>Nombre de photos :</strong> ${photos.length}</p>
+</div>
+<div class="actions">${boutons}</div>`;
 
- if(!annonces.length){
-  const textes={
-   all:"Aucune annonce enregistrée.",
-   pending:"Aucune annonce en attente.",
-   approved:"Aucune annonce approuvée.",
-   rejected:"Aucune annonce refusée."
-  };
-
-  liste.innerHTML=`<div class="vide">${textes[filtreActuel]}</div>`;
-  return;
- }
-
- liste.innerHTML="";
-
- annonces.forEach(a=>{
-
-  const photos=photosAnnonce(a.photos).filter(p=>typeof p==="string" && p.trim()!=="");
-  const statut=a.moderation_status || "Non renseigné";
-  const carte=document.createElement("div");
-  carte.className="annonce";
-
-  let boutons="";
-
-  if(a.moderation_status==="pending"){
-   boutons=`
-    <button class="approuver" data-action="approve">Approuver</button>
-    <button class="refuser" data-action="reject">Refuser</button>
-   `;
-  }else if(a.moderation_status==="approved"){
-   boutons=`
-    <button class="refuser" data-action="reject">Refuser</button>
-   `;
-  }else if(a.moderation_status==="rejected"){
-   boutons=`
-    <button class="approuver" data-action="approve">Approuver</button>
-   `;
-  }
-
-  const galerie=photos.length
-   ?`<div class="galerie">
-      ${photos.map((photo,i)=>`
-       <button class="photo-miniature" type="button" data-photo-index="${i}" aria-label="Agrandir la photo ${i+1}">
-        <img src="${echapper(photo)}" alt="Photo ${i+1}" loading="lazy">
-       </button>
-      `).join("")}
-     </div>
-     <p class="legende-photos">Touchez une photo pour l'agrandir.</p>`
-   :`<p class="legende-photos">Aucune photo disponible.</p>`;
-
-  carte.innerHTML=`
-   <h3>${echapper(a.type_bien || "Bien immobilier")}</h3>
-
-   ${galerie}
-
-   <div class="info">
-    <p><strong>Identifiant :</strong> ${echapper(a.id)}</p>
-    <p><strong>Prix :</strong> ${echapper(a.prix)} FCFA</p>
-    <p><strong>Département :</strong> ${echapper(a.departement)}</p>
-    <p><strong>Commune :</strong> ${echapper(a.commune)}</p>
-    <p><strong>Arrondissement :</strong> ${echapper(a.arrondissement)}</p>
-    <p><strong>Localité :</strong> ${echapper(a.localite)}</p>
-    <p><strong>Annonceur :</strong> ${echapper(a.nom_annonceur)}</p>
-    <p><strong>WhatsApp :</strong> ${echapper(a.whatsapp)}</p>
-    <p><strong>Description :</strong> ${echapper(a.description)}</p>
-    <p><strong>Date :</strong> ${a.created_at?echapper(new Date(a.created_at).toLocaleString("fr-FR")):"Non renseignée"}</p>
-    <p><strong>Modération :</strong> <span class="statut">${echapper(statut)}</span></p>
-    ${a.moderation_status==="rejected" && a.motif_refus
-      ?`<p><strong>Motif du refus :</strong> ${echapper(a.motif_refus)}</p>`
-      :""}
-    <p><strong>Statut du bien :</strong> ${echapper(a.statut || "Non renseigné")}</p>
-    <p><strong>Nombre de photos :</strong> ${photos.length}</p>
-   </div>
-
-   <div class="actions">${boutons}</div>
-  `;
-
-  carte.querySelectorAll("[data-photo-index]").forEach(b=>{
-   b.addEventListener("click",()=>{
-    ouvrirPhoto(photos,Number(b.dataset.photoIndex));
-   });
-  });
-
-  const approuver=carte.querySelector('[data-action="approve"]');
-  const refuser=carte.querySelector('[data-action="reject"]');
-
-  if(approuver){
-   approuver.addEventListener("click",function(){
-    changerModeration(a.id,"approved",this,null);
-   });
-  }
-
-  if(refuser){
-   refuser.addEventListener("click",function(){
-    ouvrirMotif(a.id,this);
-   });
-  }
-
-  liste.appendChild(carte);
- });
+carte.querySelectorAll("[data-photo-index]").forEach(b=>{
+b.addEventListener("click",()=>ouvrirPhoto(photos,Number(b.dataset.photoIndex)));
+});
+const approuver=carte.querySelector('[data-action="approve"]');
+const refuser=carte.querySelector('[data-action="reject"]');
+if(approuver)approuver.addEventListener("click",function(){changerModeration(a.id,"approved",this,null)});
+if(refuser)refuser.addEventListener("click",function(){ouvrirMotif(a.id,this)});
+liste.appendChild(carte);
+});
 }
 
 /* Chargement des annonces */
 async function chargerAnnonces(){
-
- liste.innerHTML="<div class='card'>Chargement des annonces...</div>";
-
- const {data:annonces,error}=await client
-  .from("annonces")
-  .select("*")
-  .order("created_at",{ascending:false});
-
- if(error){
-  liste.innerHTML="<div class='card error'>Impossible de charger les annonces : "+echapper(error.message)+"</div>";
-  return;
- }
-
- toutesLesAnnonces=annonces || [];
-
- afficherResume();
- afficherAnnonces();
+liste.innerHTML="<div class='card'>Chargement des annonces...</div>";
+const {data:annonces,error}=await client.from("annonces").select("*").order("created_at",{ascending:false});
+if(error){
+liste.innerHTML="<div class='card error'>Impossible de charger les annonces : "+echapper(error.message)+"</div>";
+return;
+}
+toutesLesAnnonces=annonces||[];
+afficherResume();
+afficherAnnonces();
 }
 
 verifierAcces();
