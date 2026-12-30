@@ -18,7 +18,6 @@ main{max-width:850px;margin:25px auto;padding:15px}
 .success{color:#087a43}
 .error{color:#b42318}
 .annonce h3{color:#087a43;margin-top:0}
-.annonce img{width:100%;max-height:230px;object-fit:cover;border-radius:8px;margin:8px 0}
 .info{line-height:1.7;font-size:14px;overflow-wrap:anywhere}
 .statut{display:inline-block;padding:6px 10px;background:#e8f4ec;border-radius:20px;font-size:12px}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
@@ -32,6 +31,30 @@ button:disabled{opacity:.5;cursor:wait}
 .filtre.active{background:#d9eee1;border-color:#087a43;color:#087a43}
 .vide{background:white;padding:20px;border-radius:12px;text-align:center;color:#666}
 footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
+
+.galerie{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:9px;
+ margin:12px 0;
+}
+.photo-miniature{
+ padding:0;
+ background:#eee;
+ border-radius:8px;
+ overflow:hidden;
+ border:2px solid #e5e5e5;
+}
+.photo-miniature img{
+ display:block;
+ width:100%;
+ height:115px;
+ object-fit:cover;
+ margin:0;
+ border-radius:0;
+}
+.photo-miniature:active{border-color:#087a43}
+.legende-photos{font-size:13px;color:#666;margin:5px 0 12px}
 
 .modal{
  display:none;
@@ -67,8 +90,57 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 .confirmer-refus{background:#b42318}
 #precisionAutre{display:none}
 
+/* Agrandissement des photos */
+#visionneuse{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:2000;
+ background:rgba(0,0,0,.95);
+ align-items:center;
+ justify-content:center;
+ flex-direction:column;
+ padding:15px;
+}
+#visionneuse.visible{display:flex}
+#photoAgrandie{
+ max-width:100%;
+ max-height:78vh;
+ object-fit:contain;
+ border-radius:5px;
+}
+.visionneuse-haut{
+ width:100%;
+ max-width:850px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ color:white;
+ margin-bottom:15px;
+}
+.fermer-photo{
+ background:#b42318;
+ font-size:20px;
+ padding:9px 15px;
+}
+.navigation-photos{
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ gap:18px;
+ margin-top:18px;
+ color:white;
+}
+.navigation-photos button{
+ background:#087a43;
+ font-size:16px;
+}
+#compteurPhotos{color:white;font-size:14px}
+
 @media(min-width:600px){
  .filtres{grid-template-columns:repeat(4,1fr)}
+ .galerie{grid-template-columns:repeat(4,1fr)}
+ .photo-miniature img{height:140px}
 }
 </style>
 </head>
@@ -125,6 +197,22 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
  </div>
 </div>
 
+<!-- Visionneuse des photos -->
+<div id="visionneuse">
+ <div class="visionneuse-haut">
+  <strong>Photos de l'annonce</strong>
+  <button class="fermer-photo" id="fermerPhoto">✕ Fermer</button>
+ </div>
+
+ <img id="photoAgrandie" src="" alt="Photo agrandie du bien">
+
+ <div class="navigation-photos">
+  <button id="photoPrecedente">❮ Précédente</button>
+  <span id="compteurPhotos">1 / 1</span>
+  <button id="photoSuivante">Suivante ❯</button>
+ </div>
+</div>
+
 <script>
 const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
@@ -141,6 +229,9 @@ const resume=document.getElementById("resume");
 let toutesLesAnnonces=[];
 let filtreActuel="all";
 let annonceEnCoursDeRefus=null;
+
+let photosVisionneuse=[];
+let indexPhotoActuelle=0;
 
 function echapper(valeur){
  return String(valeur ?? "").replace(/[&<>"']/g,c=>({
@@ -162,6 +253,69 @@ function photosAnnonce(photos){
 
  return [];
 }
+
+/* Ouvrir une photo en grand */
+function ouvrirPhoto(photos,index){
+ photosVisionneuse=photos;
+ indexPhotoActuelle=index;
+ actualiserVisionneuse();
+ document.getElementById("visionneuse").classList.add("visible");
+}
+
+function actualiserVisionneuse(){
+ if(!photosVisionneuse.length) return;
+
+ document.getElementById("photoAgrandie").src=
+  photosVisionneuse[indexPhotoActuelle];
+
+ document.getElementById("compteurPhotos").textContent=
+  (indexPhotoActuelle+1)+" / "+photosVisionneuse.length;
+
+ document.getElementById("photoPrecedente").style.visibility=
+  photosVisionneuse.length>1?"visible":"hidden";
+
+ document.getElementById("photoSuivante").style.visibility=
+  photosVisionneuse.length>1?"visible":"hidden";
+}
+
+function fermerVisionneuse(){
+ document.getElementById("visionneuse").classList.remove("visible");
+ document.getElementById("photoAgrandie").src="";
+}
+
+document.getElementById("fermerPhoto").addEventListener("click",fermerVisionneuse);
+
+document.getElementById("photoPrecedente").addEventListener("click",()=>{
+ if(!photosVisionneuse.length) return;
+ indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
+ actualiserVisionneuse();
+});
+
+document.getElementById("photoSuivante").addEventListener("click",()=>{
+ if(!photosVisionneuse.length) return;
+ indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
+ actualiserVisionneuse();
+});
+
+document.getElementById("visionneuse").addEventListener("click",function(e){
+ if(e.target===this) fermerVisionneuse();
+});
+
+document.addEventListener("keydown",function(e){
+ if(!document.getElementById("visionneuse").classList.contains("visible")) return;
+
+ if(e.key==="Escape") fermerVisionneuse();
+
+ if(e.key==="ArrowRight"){
+  indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
+  actualiserVisionneuse();
+ }
+
+ if(e.key==="ArrowLeft"){
+  indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
+  actualiserVisionneuse();
+ }
+});
 
 async function verifierAcces(){
  try{
@@ -354,8 +508,7 @@ function afficherAnnonces(){
 
  annonces.forEach(a=>{
 
-  const photos=photosAnnonce(a.photos);
-  const image=photos.length?photos[0]:"";
+  const photos=photosAnnonce(a.photos).filter(p=>typeof p==="string" && p.trim()!=="");
   const statut=a.moderation_status || "Non renseigné";
 
   const carte=document.createElement("div");
@@ -378,9 +531,21 @@ function afficherAnnonces(){
    `;
   }
 
+  const galerie=photos.length
+   ?`<div class="galerie">
+      ${photos.map((photo,i)=>`
+       <button class="photo-miniature" type="button" data-photo-index="${i}" aria-label="Agrandir la photo ${i+1}">
+        <img src="${echapper(photo)}" alt="Photo ${i+1}" loading="lazy">
+       </button>
+      `).join("")}
+     </div>
+     <p class="legende-photos">Touchez une photo pour l'agrandir.</p>`
+   :`<p class="legende-photos">Aucune photo disponible.</p>`;
+
   carte.innerHTML=`
    <h3>${echapper(a.type_bien || "Bien immobilier")}</h3>
-   ${image?`<img src="${echapper(image)}" alt="Photo du bien">`:""}
+
+   ${galerie}
 
    <div class="info">
     <p><strong>Identifiant :</strong> ${echapper(a.id)}</p>
@@ -403,6 +568,12 @@ function afficherAnnonces(){
 
    <div class="actions">${boutons}</div>
   `;
+
+  carte.querySelectorAll("[data-photo-index]").forEach(b=>{
+   b.addEventListener("click",()=>{
+    ouvrirPhoto(photos,Number(b.dataset.photoIndex));
+   });
+  });
 
   const approuver=carte.querySelector('[data-action="approve"]');
   const refuser=carte.querySelector('[data-action="reject"]');
