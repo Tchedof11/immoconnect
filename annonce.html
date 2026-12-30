@@ -63,6 +63,11 @@ button.dore{
   background:#d9b85b;
   color:#173f30;
 }
+button.administration{
+  background:#173f30;
+  color:#fff;
+  border:2px solid #d9b85b;
+}
 #connecte{display:none}
 .navigation{
   margin-top:25px;
@@ -130,6 +135,15 @@ Voir mes annonces
 Voir les annonces disponibles
 </button>
 
+<button
+  type="button"
+  class="administration"
+  id="boutonAdministration"
+  style="display:none"
+  onclick="ouvrirAdministration()">
+  Administration
+</button>
+
 <button type="button" class="secondaire" id="boutonDeconnexion" onclick="deconnecter()">
 Se déconnecter
 </button>
@@ -169,6 +183,33 @@ function afficherMessageCompte(texte,erreur=false){
   message.textContent = texte;
 }
 
+async function verifierAccesAdministration(){
+
+  const bouton = document.getElementById("boutonAdministration");
+
+  bouton.style.display = "none";
+
+  if(!utilisateurConnecte) return;
+
+  try{
+
+    const {data,error} = await supabaseClient.rpc("is_admin");
+
+    if(error) throw error;
+
+    if(data === true){
+      bouton.style.display = "block";
+    }
+
+  }catch(erreur){
+
+    console.error("Vérification administrateur :",erreur);
+
+    bouton.style.display = "none";
+
+  }
+}
+
 function afficherCompte(session){
 
   if(!session || !session.user) return;
@@ -184,6 +225,8 @@ function afficherCompte(session){
 
   document.getElementById("etatCompte").textContent =
     "Bienvenue dans votre espace annonceur. Choisissez une action ci-dessous.";
+
+  verifierAccesAdministration();
 }
 
 function redirigerInscription(){
@@ -246,6 +289,10 @@ function ouvrirMesAnnonces(){
 
 function voirAnnoncesDisponibles(){
   window.location.href = "index.html";
+}
+
+function ouvrirAdministration(){
+  window.location.href = "admin.html";
 }
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
