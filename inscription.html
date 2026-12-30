@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Inscription - ImmoConnect</title>
-
 <style>
 *{box-sizing:border-box}
 body{
@@ -89,10 +88,12 @@ button:disabled{
   line-height:1.5;
   font-size:14px;
 }
-.recovery a{
+.recovery button{
+  background:transparent;
   color:#087a43;
-  font-weight:bold;
-  text-decoration:none;
+  padding:5px;
+  margin-top:8px;
+  text-decoration:underline;
 }
 .recovery p{
   color:#666;
@@ -116,7 +117,6 @@ button:disabled{
 }
 </style>
 </head>
-
 <body>
 
 <header>
@@ -153,10 +153,13 @@ button:disabled{
     <div id="message"></div>
 
     <div class="recovery" id="recovery">
-      <a href="https://wa.me/2290195747824?text=Bonjour%2C%20j%27ai%20oubli%C3%A9%20mon%20mot%20de%20passe%20ImmoConnect%20et%20j%27ai%20besoin%20d%27aide%20pour%20r%C3%A9cup%C3%A9rer%20l%27acc%C3%A8s%20%C3%A0%20mon%20compte." target="_blank" rel="noopener">
+      <button type="button" id="demandeRecuperation">
         Mot de passe oublié ?
-      </a>
-      <p>Contactez notre assistance WhatsApp. Votre identité sera vérifiée avant toute aide concernant votre compte.</p>
+      </button>
+      <p>
+        Cliquez ici pour envoyer une demande de récupération
+        à l'administration ImmoConnect.
+      </p>
     </div>
 
     <div class="switch">
@@ -191,6 +194,7 @@ const question = document.getElementById("question");
 const changer = document.getElementById("changer");
 const message = document.getElementById("message");
 const recovery = document.getElementById("recovery");
+const demandeRecuperation = document.getElementById("demandeRecuperation");
 
 function afficherMessage(texte, type){
   message.textContent = texte;
@@ -203,7 +207,6 @@ function changerMode(){
   message.style.display = "none";
 
   if(mode === "inscription"){
-
     mode = "connexion";
     titre.textContent = "Connexion annonceur";
     intro.textContent = "Connectez-vous pour accéder à votre espace annonceur.";
@@ -216,7 +219,6 @@ function changerMode(){
     document.getElementById("motdepasse").setAttribute("autocomplete","current-password");
 
   }else{
-
     mode = "inscription";
     titre.textContent = "Créer votre compte";
     intro.textContent = "Créez votre compte annonceur pour publier et gérer vos annonces immobilières.";
@@ -288,10 +290,8 @@ formulaire.addEventListener("submit", async function(e){
       if(error) throw error;
 
       if(data.session){
-
         afficherMessage("Connexion réussie ! Redirection...","success");
         window.location.href = "annonce.html";
-
       }
 
     }
@@ -304,6 +304,64 @@ formulaire.addEventListener("submit", async function(e){
 
     bouton.disabled = false;
     bouton.textContent = mode === "inscription" ? "Créer mon compte" : "Me connecter";
+
+  }
+
+});
+
+demandeRecuperation.addEventListener("click", async function(){
+
+  const telephone = document.getElementById("telephone").value.trim();
+
+  message.style.display = "none";
+
+  if(!telephone){
+    afficherMessage(
+      "Veuillez d'abord saisir le numéro de téléphone de votre compte.",
+      "error"
+    );
+    document.getElementById("telephone").focus();
+    return;
+  }
+
+  if(!/^\+[1-9]\d{7,14}$/.test(telephone.replace(/[\s().-]/g, ""))){
+    afficherMessage(
+      "Veuillez saisir votre numéro au format international, par exemple +229XXXXXXXXXX.",
+      "error"
+    );
+    return;
+  }
+
+  demandeRecuperation.disabled = true;
+  demandeRecuperation.textContent = "Envoi en cours...";
+
+  try{
+
+    const {error} = await supabaseClient
+      .from("demandes_recuperation")
+      .insert({
+        telephone: telephone,
+        statut: "en_attente"
+      });
+
+    if(error) throw error;
+
+    afficherMessage(
+      "Votre demande a été envoyée à l'administration ImmoConnect. Notre équipe vérifiera votre identité avant de vous aider à récupérer votre compte.",
+      "success"
+    );
+
+  }catch(error){
+
+    afficherMessage(
+      "Impossible d'envoyer votre demande : " + error.message,
+      "error"
+    );
+
+  }finally{
+
+    demandeRecuperation.disabled = false;
+    demandeRecuperation.textContent = "Mot de passe oublié ?";
 
   }
 
