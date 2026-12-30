@@ -250,6 +250,7 @@ async function chargerBien(){
       .from("annonces")
       .select("*")
       .eq("id",Number(id))
+      .eq("moderation_status","approved")
       .maybeSingle();
 
     if(resultat.error){
@@ -259,7 +260,7 @@ async function chargerBien(){
     const annonce = resultat.data;
 
     if(!annonce){
-      afficherErreur("Aucune annonce ne correspond à cet identifiant.");
+      afficherErreur("Cette annonce n'existe pas ou n'a pas encore été approuvée par l'administration.");
       return;
     }
 
