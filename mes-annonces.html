@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -20,11 +21,19 @@ button,.bouton{display:inline-block;background:#087a45;color:white;border:0;padd
 .danger{background:#b3261e}
 .prix{font-size:21px;font-weight:bold;color:#087a45}
 .statut{font-weight:bold}
-.message{padding:12px;border-radius:7px;background:#e8f5e9;margin:12px 0}
+.message{padding:12px;border-radius:7px;background:#e8f5e9;margin:12px 0;line-height:1.5}
 .cache{display:none}
 label{font-weight:bold}
 .actions{margin-top:12px}
 hr{border:0;border-top:1px solid #ddd;margin:15px 0}
+.moderation{display:inline-block;padding:8px 12px;border-radius:20px;font-size:13px;font-weight:bold;margin:5px 0}
+.en-attente{background:#fff2cc;color:#805900}
+.approuvee{background:#d9f2e2;color:#087a43}
+.refusee{background:#fde2e0;color:#b3261e}
+.info-moderation{padding:12px;border-radius:8px;margin:12px 0;line-height:1.5;font-size:14px}
+.info-attente{background:#fff8e5;color:#755400}
+.info-approuvee{background:#eaf7ee;color:#087a43}
+.info-refusee{background:#fff0ef;color:#a5221b}
 </style>
 </head>
 <body>
@@ -39,7 +48,7 @@ hr{border:0;border-top:1px solid #ddd;margin:15px 0}
 <div class="card">
 <a class="bouton secondaire" href="annonce.html">← Retour à la publication</a>
 <h2>Mes annonces</h2>
-<p>Retrouvez ici les annonces que vous avez publiées.</p>
+<p>Retrouvez ici vos annonces et suivez leur validation par l'administration.</p>
 <div id="message" class="message">Chargement...</div>
 </div>
 
@@ -160,6 +169,42 @@ function valeur(objet, cle1, cle2){
   return objet[cle1] ?? objet[cle2] ?? "";
 }
 
+function securiser(texte){
+  return String(texte ?? "").replace(/[&<>"']/g, function(caractere){
+    return {
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#039;"
+    }[caractere];
+  });
+}
+
+function informationsModeration(statut){
+  if(statut==="approved"){
+    return {
+      titre:"Approuvée",
+      classe:"approuvee",
+      texte:"Bonne nouvelle ! Votre annonce a été validée par l'administration et peut être consultée par les visiteurs."
+    };
+  }
+
+  if(statut==="rejected"){
+    return {
+      titre:"Refusée",
+      classe:"refusee",
+      texte:"Votre annonce n'a pas été acceptée. Contactez le support ImmoConnect pour connaître le motif du refus et obtenir de l'aide."
+    };
+  }
+
+  return {
+    titre:"En attente",
+    classe:"en-attente",
+    texte:"Votre annonce a bien été reçue. Elle est en cours de vérification par l'administration. Elle sera visible après approbation."
+  };
+}
+
 async function chargerMesAnnonces(){
   if(!utilisateurConnecte) return;
 
@@ -186,6 +231,8 @@ async function chargerMesAnnonces(){
 
   afficherMessage(data.length + " annonce(s) trouvée(s).");
 
+  listeAnnonces.innerHTML="";
+
   data.forEach(annonce => {
     const carte = document.createElement("div");
     carte.className = "card";
@@ -194,23 +241,41 @@ async function chargerMesAnnonces(){
     const departement = valeur(annonce,"département","departement");
     const localite = valeur(annonce,"localité","localite");
 
+    const moderation = informationsModeration(annonce.moderation_status);
+
+    const boutonVoir = annonce.moderation_status==="approved"
+      ? `<a class="bouton secondaire" href="bien.html?id=${encodeURIComponent(annonce.id)}">Voir l'annonce</a>`
+      : "";
+
     carte.innerHTML = `
       <h2>${securiser(annonce.type_bien || "Bien immobilier")}</h2>
       <div class="prix">${prix} FCFA</div>
+
       <p><strong>Lieu :</strong> ${securiser(localite)}, ${securiser(annonce.commune || "")}, ${securiser(departement)}</p>
-      <p><strong>Statut :</strong> <span class="statut">${securiser(annonce.statut || "Disponible")}</span></p>
+
+      <p><strong>Validation administrative :</strong></p>
+      <span class="moderation ${moderation.classe}">${moderation.titre}</span>
+
+      <div class="info-moderation info-${moderation.classe}">
+        ${moderation.texte}
+      </div>
+
+      <p><strong>Statut du bien :</strong> <span class="statut">${securiser(annonce.statut || "Disponible")}</span></p>
+
       <hr>
-      <label>Changer le statut</label>
+
+      <label>Changer le statut du bien</label>
       <select id="statut-${annonce.id}">
         <option value="Disponible" ${annonce.statut === "Disponible" ? "selected" : ""}>Disponible</option>
         <option value="Loué" ${annonce.statut === "Loué" ? "selected" : ""}>Loué</option>
         <option value="Vendu" ${annonce.statut === "Vendu" ? "selected" : ""}>Vendu</option>
         <option value="Retiré" ${annonce.statut === "Retiré" ? "selected" : ""}>Retiré</option>
       </select>
+
       <div class="actions">
         <button onclick="changerStatut(${Number(annonce.id)})">Enregistrer le statut</button>
         <button class="secondaire" onclick="ouvrirModification(${Number(annonce.id)})">Modifier l'annonce</button>
-        <a class="bouton secondaire" href="bien.html?id=${encodeURIComponent(annonce.id)}">Voir l'annonce</a>
+        ${boutonVoir}
         <button class="danger" onclick="supprimerAnnonce(${Number(annonce.id)})">Supprimer l'annonce</button>
       </div>
     `;
@@ -219,18 +284,6 @@ async function chargerMesAnnonces(){
   });
 
   window.mesAnnoncesChargees = data;
-}
-
-function securiser(texte){
-  return String(texte ?? "").replace(/[&<>"']/g, function(caractere){
-    return {
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#039;"
-    }[caractere];
-  });
 }
 
 async function changerStatut(id){
@@ -312,8 +365,8 @@ async function enregistrerModification(){
   const prix = document.getElementById("modPrix").value;
   const description = document.getElementById("modDescription").value.trim();
 
-  if(!type || !prix || !description){
-    alert("Veuillez remplir le type de bien, le prix et la description.");
+  if(!type || !prix || Number(prix)<=0 || !description){
+    alert("Veuillez remplir correctement le type de bien, le prix et la description.");
     return;
   }
 
@@ -326,7 +379,8 @@ async function enregistrerModification(){
     arrondissement:document.getElementById("modArrondissement").value.trim(),
     localite:document.getElementById("modLocalite").value.trim(),
     nom_annonceur:document.getElementById("modNom").value.trim(),
-    whatsapp:document.getElementById("modWhatsapp").value.trim()
+    whatsapp:document.getElementById("modWhatsapp").value.trim(),
+    moderation_status:"pending"
   };
 
   const {error} = await supabaseClient
@@ -340,7 +394,8 @@ async function enregistrerModification(){
     return;
   }
 
-  alert("Votre annonce a été modifiée avec succès.");
+  alert("Votre annonce a été modifiée. Elle est maintenant en attente d'une nouvelle validation par l'administration.");
+
   annulerModification();
   chargerMesAnnonces();
 }
