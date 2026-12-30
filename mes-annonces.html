@@ -17,8 +17,10 @@ main{max-width:850px;margin:20px auto;padding:15px}
 h2{color:#087a45}
 input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccc;border-radius:7px;font-size:15px}
 button,.bouton{display:inline-block;background:#087a45;color:white;border:0;padding:12px 16px;border-radius:7px;font-size:15px;cursor:pointer;text-decoration:none;margin:5px 4px 5px 0}
+button:disabled{opacity:.6;cursor:not-allowed}
 .secondaire{background:#555}
 .danger{background:#b3261e}
+.orange{background:#a65b00}
 .prix{font-size:21px;font-weight:bold;color:#087a45}
 .statut{font-weight:bold}
 .message{padding:12px;border-radius:7px;background:#e8f5e9;margin:12px 0;line-height:1.5}
@@ -75,7 +77,7 @@ hr{border:0;border-top:1px solid #ddd;margin:15px 0}
 <h2>Modifier mon annonce</h2>
 
 <p class="message">
-Corrigez les informations demandées par l'administration. Après l'enregistrement, votre annonce sera de nouveau soumise à validation.
+Corrigez les informations de votre annonce. Après l'enregistrement, elle sera de nouveau soumise à validation.
 </p>
 
 <label>Type de bien</label>
@@ -114,7 +116,7 @@ Corrigez les informations demandées par l'administration. Après l'enregistreme
 <label>Remplacer les photos (facultatif)</label>
 <input type="file" id="modPhotos" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
 <p class="aide">
-Si vous sélectionnez de nouvelles photos, elles remplaceront les anciennes. Maximum 10 photos, 5 Mo par photo. Si vous ne sélectionnez rien, les photos actuelles seront conservées.
+Les nouvelles photos remplaceront les anciennes. Maximum 10 photos, 5 Mo par photo. Sans nouvelle sélection, les photos actuelles seront conservées.
 </p>
 
 <button id="boutonEnregistrer" onclick="enregistrerModification()">Enregistrer et soumettre à nouveau</button>
@@ -173,6 +175,13 @@ function obtenirPhotos(photos){
   return [];
 }
 
+function libelleStatut(statut){
+  if(statut==="Loué") return "Déjà loué";
+  if(statut==="Vendu") return "Déjà vendu";
+  if(statut==="Retiré") return "Annonce retirée";
+  return "Disponible";
+}
+
 async function seConnecter(){
   const telephone = document.getElementById("telephone").value.trim();
   const motdepasse = document.getElementById("motdepasse").value;
@@ -185,8 +194,8 @@ async function seConnecter(){
   afficherMessage("Connexion en cours...");
 
   const {data,error} = await supabaseClient.auth.signInWithPassword({
-    phone: telephone,
-    password: motdepasse
+    phone:telephone,
+    password:motdepasse
   });
 
   if(error){
@@ -222,7 +231,7 @@ function informationsModeration(statut){
     return {
       titre:"Approuvée",
       classe:"approuvee",
-      texte:"Bonne nouvelle ! Votre annonce a été validée par l'administration et peut être consultée par les visiteurs."
+      texte:"Bonne nouvelle ! Votre annonce a été validée par l'administration."
     };
   }
 
@@ -230,14 +239,14 @@ function informationsModeration(statut){
     return {
       titre:"Refusée",
       classe:"refusee",
-      texte:"Votre annonce n'a pas été acceptée. Consultez le motif ci-dessous, corrigez votre annonce et soumettez-la à nouveau."
+      texte:"Votre annonce n'a pas été acceptée. Consultez le motif ci-dessous, corrigez-la et soumettez-la à nouveau."
     };
   }
 
   return {
     titre:"En attente",
     classe:"en-attente",
-    texte:"Votre annonce a bien été reçue. Elle est en cours de vérification par l'administration. Elle sera visible après approbation."
+    texte:"Votre annonce est en cours de vérification. Elle sera visible après approbation."
   };
 }
 
@@ -251,7 +260,7 @@ async function chargerMesAnnonces(){
   const {data,error} = await supabaseClient
     .from("annonces")
     .select("*")
-    .eq("annonceur_id", utilisateurConnecte.id)
+    .eq("annonceur_id",utilisateurConnecte.id)
     .order("created_at",{ascending:false});
 
   if(error){
@@ -261,51 +270,53 @@ async function chargerMesAnnonces(){
 
   window.mesAnnoncesChargees = data || [];
 
-  if(!data || data.length === 0){
+  if(!data || data.length===0){
     afficherMessage("Vous n'avez pas encore publié d'annonce.");
     return;
   }
 
   afficherMessage(data.length + " annonce(s) trouvée(s).");
-  listeAnnonces.innerHTML="";
 
-  data.forEach(annonce => {
-    const carte = document.createElement("div");
-    carte.className = "card";
+  data.forEach(annonce=>{
+    const carte=document.createElement("div");
+    carte.className="card";
 
-    const prix = Number(annonce.prix || 0).toLocaleString("fr-FR");
-    const departement = valeur(annonce,"département","departement");
-    const localite = valeur(annonce,"localité","localite");
+    const prix=Number(annonce.prix || 0).toLocaleString("fr-FR");
+    const departement=valeur(annonce,"département","departement");
+    const localite=valeur(annonce,"localité","localite");
 
-    const moderation = informationsModeration(annonce.moderation_status);
-    const refusee = annonce.moderation_status==="rejected";
+    const moderation=informationsModeration(annonce.moderation_status);
+    const refusee=annonce.moderation_status==="rejected";
+    const statut=annonce.statut || "Disponible";
 
-    const boutonVoir = annonce.moderation_status==="approved"
+    const boutonVoir=annonce.moderation_status==="approved"
       ? `<a class="bouton secondaire" href="bien.html?id=${encodeURIComponent(annonce.id)}">Voir l'annonce</a>`
       : "";
 
-    const blocMotif = refusee
+    const blocMotif=refusee
       ? `<div class="motif-refus">
-           <strong>Motif du refus :</strong><br>
-           ${annonce.motif_refus
-             ? securiser(annonce.motif_refus)
-             : "Aucun motif précis n'a été renseigné. Contactez le support ImmoConnect pour obtenir de l'aide."}
-         </div>`
+          <strong>Motif du refus :</strong><br>
+          ${annonce.motif_refus
+            ? securiser(annonce.motif_refus)
+            : "Aucun motif précis n'a été renseigné. Contactez le support ImmoConnect pour obtenir de l'aide."}
+        </div>`
       : "";
 
-    const commandesStatut = !refusee
+    const commandesStatut=!refusee
       ? `<hr>
-         <label>Changer le statut du bien</label>
+         <h3>Disponibilité du bien</h3>
+         <p class="aide">Indiquez aux visiteurs si votre bien est encore disponible.</p>
+         <label>Choisir le statut du bien</label>
          <select id="statut-${Number(annonce.id)}">
-           <option value="Disponible" ${annonce.statut === "Disponible" ? "selected" : ""}>Disponible</option>
-           <option value="Loué" ${annonce.statut === "Loué" ? "selected" : ""}>Loué</option>
-           <option value="Vendu" ${annonce.statut === "Vendu" ? "selected" : ""}>Vendu</option>
-           <option value="Retiré" ${annonce.statut === "Retiré" ? "selected" : ""}>Retiré</option>
+           <option value="Disponible" ${statut==="Disponible"?"selected":""}>Disponible : le bien est toujours disponible</option>
+           <option value="Loué" ${statut==="Loué"?"selected":""}>Déjà loué : le bien a été loué</option>
+           <option value="Vendu" ${statut==="Vendu"?"selected":""}>Déjà vendu : le bien a été vendu</option>
+           <option value="Retiré" ${statut==="Retiré"?"selected":""}>Retirer l'annonce : ne plus la proposer aux visiteurs</option>
          </select>
-         <button onclick="changerStatut(${Number(annonce.id)})">Enregistrer le statut</button>`
+         <button class="orange" onclick="changerStatut(${Number(annonce.id)})">Enregistrer la disponibilité</button>`
       : "";
 
-    carte.innerHTML = `
+    carte.innerHTML=`
       <h2>${securiser(annonce.type_bien || "Bien immobilier")}</h2>
       <div class="prix">${prix} FCFA</div>
 
@@ -320,16 +331,15 @@ async function chargerMesAnnonces(){
 
       ${blocMotif}
 
-      <p><strong>Statut du bien :</strong> <span class="statut">${securiser(annonce.statut || "Disponible")}</span></p>
+      <p><strong>Disponibilité du bien :</strong>
+      <span class="statut">${securiser(libelleStatut(statut))}</span></p>
 
       ${commandesStatut}
 
       <div class="actions">
-        <button onclick="ouvrirModification(${Number(annonce.id)})">
-          ${refusee ? "Modifier l'annonce" : "Modifier l'annonce"}
-        </button>
+        <button onclick="ouvrirModification(${Number(annonce.id)})">Modifier l'annonce</button>
         ${boutonVoir}
-        <button class="danger" onclick="supprimerAnnonce(${Number(annonce.id)})">Supprimer l'annonce</button>
+        <button class="danger" onclick="supprimerAnnonce(${Number(annonce.id)})">Supprimer définitivement</button>
       </div>
     `;
 
@@ -338,104 +348,112 @@ async function chargerMesAnnonces(){
 }
 
 async function changerStatut(id){
-  const select = document.getElementById("statut-" + id);
+  const select=document.getElementById("statut-"+id);
   if(!select) return;
 
-  const statut = select.value;
+  const statut=select.value;
 
-  const {error} = await supabaseClient
+  const libelle=libelleStatut(statut);
+
+  if(statut==="Loué" || statut==="Vendu" || statut==="Retiré"){
+    const confirmation=confirm(
+      "Confirmez-vous ce choix : "+libelle+" ?\n\nCette annonce ne sera plus proposée comme un bien disponible aux visiteurs."
+    );
+
+    if(!confirmation) return;
+  }
+
+  const {error}=await supabaseClient
     .from("annonces")
     .update({statut:statut})
     .eq("id",id)
     .eq("annonceur_id",utilisateurConnecte.id);
 
   if(error){
-    alert("Erreur : " + error.message);
+    alert("Erreur : "+error.message);
     return;
   }
 
-  alert("Le statut de votre annonce a été mis à jour.");
-  chargerMesAnnonces();
+  alert("Le statut de votre annonce est maintenant : "+libelle+".");
+  await chargerMesAnnonces();
 }
 
 async function supprimerAnnonce(id){
-  const annonce = (window.mesAnnoncesChargees || []).find(a => String(a.id) === String(id));
+  const annonce=(window.mesAnnoncesChargees || []).find(a=>String(a.id)===String(id));
 
   if(!annonce || !utilisateurConnecte) return;
 
-  const confirmation = confirm(
-    "Voulez-vous vraiment supprimer cette annonce ? Cette action est définitive."
+  const confirmation=confirm(
+    "ATTENTION : voulez-vous vraiment supprimer définitivement cette annonce ?\n\nElle disparaîtra de votre espace et de l'administration. Cette action est irréversible."
   );
 
   if(!confirmation) return;
 
   afficherMessage("Suppression de l'annonce en cours...");
 
-  const {error} = await supabaseClient
+  const {error}=await supabaseClient
     .from("annonces")
     .delete()
     .eq("id",id)
     .eq("annonceur_id",utilisateurConnecte.id);
 
   if(error){
-    alert("Erreur lors de la suppression : " + error.message);
+    alert("Erreur lors de la suppression : "+error.message);
     chargerMesAnnonces();
     return;
   }
 
-  alert("Votre annonce a été supprimée avec succès.");
+  alert("Votre annonce a été définitivement supprimée.");
   chargerMesAnnonces();
 }
 
 function ouvrirModification(id){
-  const annonce = (window.mesAnnoncesChargees || []).find(a => String(a.id) === String(id));
+  const annonce=(window.mesAnnoncesChargees || []).find(a=>String(a.id)===String(id));
   if(!annonce) return;
 
-  annonceEnModification = annonce;
+  annonceEnModification=annonce;
 
-  document.getElementById("modType").value = annonce.type_bien || "";
-  document.getElementById("modPrix").value = annonce.prix || "";
-  document.getElementById("modDescription").value = annonce.description || "";
-  document.getElementById("modDepartement").value = valeur(annonce,"département","departement");
-  document.getElementById("modCommune").value = annonce.commune || "";
-  document.getElementById("modArrondissement").value = annonce.arrondissement || "";
-  document.getElementById("modLocalite").value = valeur(annonce,"localité","localite");
-  document.getElementById("modNom").value = annonce.nom_annonceur || "";
-  document.getElementById("modWhatsapp").value = annonce.whatsapp || "";
-  document.getElementById("modPhotos").value = "";
+  document.getElementById("modType").value=annonce.type_bien || "";
+  document.getElementById("modPrix").value=annonce.prix || "";
+  document.getElementById("modDescription").value=annonce.description || "";
+  document.getElementById("modDepartement").value=valeur(annonce,"département","departement");
+  document.getElementById("modCommune").value=annonce.commune || "";
+  document.getElementById("modArrondissement").value=annonce.arrondissement || "";
+  document.getElementById("modLocalite").value=valeur(annonce,"localité","localite");
+  document.getElementById("modNom").value=annonce.nom_annonceur || "";
+  document.getElementById("modWhatsapp").value=annonce.whatsapp || "";
+  document.getElementById("modPhotos").value="";
 
-  const photos = obtenirPhotos(annonce.photos);
-  const zonePhotos = document.getElementById("photosActuelles");
+  const photos=obtenirPhotos(annonce.photos);
+  const zonePhotos=document.getElementById("photosActuelles");
 
-  zonePhotos.innerHTML = photos.length
-    ? photos.map(photo => `<img src="${securiser(photo)}" alt="Photo actuelle">`).join("")
+  zonePhotos.innerHTML=photos.length
+    ? photos.map(photo=>`<img src="${securiser(photo)}" alt="Photo actuelle">`).join("")
     : "<p>Aucune photo enregistrée.</p>";
 
-  zoneModification.style.display = "block";
+  zoneModification.style.display="block";
   zoneModification.scrollIntoView({behavior:"smooth"});
 }
 
 function annulerModification(){
-  zoneModification.style.display = "none";
-  annonceEnModification = null;
-  document.getElementById("modPhotos").value = "";
+  zoneModification.style.display="none";
+  annonceEnModification=null;
+  document.getElementById("modPhotos").value="";
 }
 
 async function televerserNouvellesPhotos(fichiers){
-  const nouvellesPhotos = [];
+  const nouvellesPhotos=[];
 
   for(let i=0;i<fichiers.length;i++){
-    const fichier = fichiers[i];
+    const fichier=fichiers[i];
 
-    const extension = fichier.name.includes(".")
+    const extension=fichier.name.includes(".")
       ? fichier.name.split(".").pop().toLowerCase()
       : "jpg";
 
-    const nomFichier =
-      utilisateurConnecte.id + "/" +
-      Date.now() + "_" + i + "." + extension;
+    const nomFichier=utilisateurConnecte.id+"/"+Date.now()+"_"+i+"."+extension;
 
-    const {error} = await supabaseClient.storage
+    const {error}=await supabaseClient.storage
       .from(BUCKET_PHOTOS)
       .upload(nomFichier,fichier,{
         cacheControl:"3600",
@@ -444,10 +462,10 @@ async function televerserNouvellesPhotos(fichiers){
       });
 
     if(error){
-      throw new Error("Impossible d'envoyer la photo " + fichier.name + " : " + error.message);
+      throw new Error("Impossible d'envoyer la photo "+fichier.name+" : "+error.message);
     }
 
-    const {data} = supabaseClient.storage
+    const {data}=supabaseClient.storage
       .from(BUCKET_PHOTOS)
       .getPublicUrl(nomFichier);
 
@@ -460,10 +478,10 @@ async function televerserNouvellesPhotos(fichiers){
 async function enregistrerModification(){
   if(!annonceEnModification || !utilisateurConnecte) return;
 
-  const type = document.getElementById("modType").value.trim();
-  const prix = document.getElementById("modPrix").value;
-  const description = document.getElementById("modDescription").value.trim();
-  const fichiers = Array.from(document.getElementById("modPhotos").files);
+  const type=document.getElementById("modType").value.trim();
+  const prix=document.getElementById("modPrix").value;
+  const description=document.getElementById("modDescription").value.trim();
+  const fichiers=Array.from(document.getElementById("modPhotos").files);
 
   if(!type || !prix || Number(prix)<=0 || !description){
     alert("Veuillez remplir correctement le type de bien, le prix et la description.");
@@ -477,28 +495,28 @@ async function enregistrerModification(){
 
   for(const fichier of fichiers){
     if(!["image/jpeg","image/png","image/webp","image/gif"].includes(fichier.type)){
-      alert("Format non accepté : " + fichier.name + ". Utilisez JPG, PNG, WEBP ou GIF.");
+      alert("Format non accepté : "+fichier.name+". Utilisez JPG, PNG, WEBP ou GIF.");
       return;
     }
 
     if(fichier.size>5*1024*1024){
-      alert("La photo " + fichier.name + " dépasse la limite de 5 Mo.");
+      alert("La photo "+fichier.name+" dépasse la limite de 5 Mo.");
       return;
     }
   }
 
-  const bouton = document.getElementById("boutonEnregistrer");
-  bouton.disabled = true;
-  bouton.textContent = "Enregistrement en cours...";
+  const bouton=document.getElementById("boutonEnregistrer");
+  bouton.disabled=true;
+  bouton.textContent="Enregistrement en cours...";
 
   try{
-    let photosFinales = obtenirPhotos(annonceEnModification.photos);
+    let photosFinales=obtenirPhotos(annonceEnModification.photos);
 
     if(fichiers.length>0){
-      photosFinales = await televerserNouvellesPhotos(fichiers);
+      photosFinales=await televerserNouvellesPhotos(fichiers);
     }
 
-    const modifications = {
+    const modifications={
       type_bien:type,
       prix:Number(prix),
       description:description,
@@ -513,7 +531,7 @@ async function enregistrerModification(){
       motif_refus:null
     };
 
-    const {error} = await supabaseClient
+    const {error}=await supabaseClient
       .from("annonces")
       .update(modifications)
       .eq("id",annonceEnModification.id)
@@ -529,10 +547,10 @@ async function enregistrerModification(){
     await chargerMesAnnonces();
 
   }catch(error){
-    alert("Erreur lors de la modification : " + error.message);
+    alert("Erreur lors de la modification : "+error.message);
   }finally{
-    bouton.disabled = false;
-    bouton.textContent = "Enregistrer et soumettre à nouveau";
+    bouton.disabled=false;
+    bouton.textContent="Enregistrer et soumettre à nouveau";
   }
 }
 
