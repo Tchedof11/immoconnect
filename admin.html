@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,8 +9,13 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f7f4;color:#222}
-header{background:#087a43;color:white;padding:22px 15px;text-align:center}
+header{background:#087a43;color:white;padding:22px 15px;text-align:center;position:relative}
 header h1{margin:0 0 7px}
+.menu-bouton{position:absolute;left:12px;top:17px;background:#056536;color:white;font-size:25px;padding:7px 12px;border-radius:8px}
+.menu-global{display:none;position:absolute;top:100%;left:10px;z-index:1500;background:white;min-width:220px;box-shadow:0 5px 18px #0003;border-radius:10px;overflow:hidden;text-align:left}
+.menu-global.ouvert{display:block}
+.menu-global a,.menu-global button{display:block;width:100%;padding:14px 16px;text-decoration:none;color:#234333;background:white;border:0;border-bottom:1px solid #eee;text-align:left;font-size:15px;border-radius:0}
+.menu-global a:active,.menu-global button:active{background:#e8efea}
 main{max-width:850px;margin:22px auto;padding:15px}
 .card,.annonce,.demande{background:white;padding:19px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 10px #00000010}
 .message{padding:13px;border-radius:8px;background:#eef3ef;line-height:1.5}
@@ -62,6 +68,14 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 </head>
 <body>
 <header>
+<button class="menu-bouton" type="button" onclick="basculerMenuGlobal()" aria-label="Ouvrir le menu">☰</button>
+<nav id="menuGlobal" class="menu-global">
+<a href="index.html">Accueil</a>
+<a href="publier.html">Publier une annonce</a>
+<a href="mes-annonces.html">Mes annonces</a>
+<a href="admin.html" id="lienAdministrationGlobal" style="display:none">Administration</a>
+<button type="button" onclick="deconnecter()">Se déconnecter</button>
+</nav>
 <h1>ImmoConnect</h1>
 <div>Espace d'administration</div>
 </header>
@@ -168,6 +182,27 @@ const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+/* MENU GLOBAL */
+function basculerMenuGlobal(){
+document.getElementById("menuGlobal").classList.toggle("ouvert");
+}
+document.addEventListener("click",function(e){
+const menu=document.getElementById("menuGlobal");
+const bouton=document.querySelector(".menu-bouton");
+if(menu&&!menu.contains(e.target)&&!bouton.contains(e.target)){
+menu.classList.remove("ouvert");
+}
+});
+async function deconnecter(){
+if(!confirm("Voulez-vous vraiment vous déconnecter ?"))return;
+const {error}=await client.auth.signOut();
+if(error){
+alert("Impossible de se déconnecter : "+error.message);
+return;
+}
+window.location.href="inscription.html";
+}
+
 const message=document.getElementById("message");
 let sessionAdmin=null;
 let toutesLesAnnonces=[];
@@ -250,6 +285,9 @@ message.textContent="Accès refusé. Vous n'êtes pas autorisé à administrer I
 message.className="message error";
 return;
 }
+
+/* Le lien Administration apparaît uniquement après validation de l'accès administrateur */
+document.getElementById("lienAdministrationGlobal").style.display="block";
 
 message.textContent="Accès administrateur confirmé !";
 message.className="message success";
@@ -581,6 +619,8 @@ boutonAjouter.disabled=false;
 boutonRetirer.disabled=false;
 }
 }
+
+/* BOUTONS COLLABORATEURS */
 document.getElementById("ajouterCollaborateur").addEventListener("click",()=>gererCollaborateur("add"));
 document.getElementById("retirerCollaborateur").addEventListener("click",()=>gererCollaborateur("remove"));
 
