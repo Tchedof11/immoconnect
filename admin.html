@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -78,7 +77,10 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <span id="compteurNouvelles" class="compteur">0</span>
 </button>
 <button class="bouton-large" id="ouvrirTraitees">📁 Annonces traitées</button>
-<button class="bouton-large" id="ouvrirRecuperation">🔑 Demandes de récupération</button>
+<button class="bouton-large" id="ouvrirRecuperation">
+<span>🔑 Demandes de récupération</span>
+<span id="compteurRecuperation" class="compteur">0</span>
+</button>
 <button class="bouton-large" id="ouvrirCollaborateurs" style="display:none">👥 Gestion des collaborateurs</button>
 </div>
 <div id="zoneNouvelles" class="card section">
@@ -209,6 +211,24 @@ badge.textContent=String(nombre);
 badge.style.display="inline-block";
 }
 
+/* COMPTEUR DES DEMANDES DE RÉCUPÉRATION EN ATTENTE */
+async function actualiserCompteurRecuperation(){
+const badge=document.getElementById("compteurRecuperation");
+
+const {count,error}=await client
+.from("demandes_recuperation")
+.select("id",{count:"exact",head:true})
+.eq("statut","en_attente");
+
+if(error){
+console.error("Erreur de comptage des demandes de récupération :",error.message);
+return;
+}
+
+badge.textContent=String(count||0);
+badge.style.display="inline-block";
+}
+
 async function verifierAcces(){
 try{
 const {data,error}=await client.auth.getSession();
@@ -241,11 +261,13 @@ document.getElementById("ouvrirCollaborateurs").style.display="block";
 }
 
 await chargerAnnonces();
+await actualiserCompteurRecuperation();
 
-/* Actualisation automatique du compteur toutes les 30 secondes */
+/* Actualisation automatique des deux compteurs toutes les 30 secondes */
 if(actualisationCompteur)clearInterval(actualisationCompteur);
 actualisationCompteur=setInterval(async()=>{
 await chargerAnnonces();
+await actualiserCompteurRecuperation();
 },30000);
 
 }catch(error){
@@ -267,9 +289,10 @@ statutListeTraitee="approved";chargerListeTraitees();
 document.getElementById("ouvrirRefusees").addEventListener("click",()=>{
 statutListeTraitee="rejected";chargerListeTraitees();
 });
-document.getElementById("ouvrirRecuperation").addEventListener("click",()=>{
+document.getElementById("ouvrirRecuperation").addEventListener("click",async()=>{
 afficherZone("zoneRecuperation");
 document.getElementById("listeDemandes").innerHTML="";
+await actualiserCompteurRecuperation();
 });
 document.getElementById("ouvrirCollaborateurs").addEventListener("click",()=>afficherZone("gestionCollaborateurs"));
 
@@ -471,7 +494,10 @@ fermerMotif();
 });
 
 /* RÉCUPÉRATION DES COMPTES */
-document.getElementById("voirDemandes").addEventListener("click",()=>chargerDemandes("en_attente"));
+document.getElementById("voirDemandes").addEventListener("click",async()=>{
+await chargerDemandes("en_attente");
+await actualiserCompteurRecuperation();
+});
 document.getElementById("voirTraitees").addEventListener("click",()=>chargerDemandes("traitee"));
 
 async function chargerDemandes(statut){
@@ -513,7 +539,8 @@ bouton.disabled=false;
 return;
 }
 alert("Demande marquée comme traitée.");
-chargerDemandes("en_attente");
+await actualiserCompteurRecuperation();
+await chargerDemandes("en_attente");
 }
 
 /* GESTION DES COLLABORATEURS */
