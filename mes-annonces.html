@@ -9,9 +9,14 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f4f7f4;color:#222}
-header{background:#087a45;color:white;padding:20px;text-align:center}
+header{background:#087a45;color:white;padding:18px 20px;text-align:center;position:relative}
 header h1{margin:0 0 8px}
 header p{margin:0}
+.menu-toggle{position:absolute;left:12px;top:13px;background:white;color:#087a43;border:0;border-radius:7px;font-size:25px;padding:5px 12px;cursor:pointer}
+.menu-panel{display:none;background:white;padding:10px 15px;box-shadow:0 3px 10px #0002;position:relative;z-index:10}
+.menu-panel.open{display:block}
+.menu-panel a,.menu-panel button{display:block;width:100%;text-align:left;padding:13px 10px;text-decoration:none;color:#174b35;background:white;border:0;border-bottom:1px solid #eee;font-size:15px;font-weight:bold;cursor:pointer}
+.menu-panel a:hover,.menu-panel button:hover{background:#edf7f0}
 main{max-width:850px;margin:20px auto;padding:15px}
 .card{background:white;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
 h2{color:#087a45}
@@ -53,9 +58,18 @@ hr{border:0;border-top:1px solid #ddd;margin:15px 0}
 <body>
 
 <header>
+<button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu">☰</button>
 <h1>ImmoConnect</h1>
 <p>Votre logement, plus facilement.</p>
 </header>
+
+<nav class="menu-panel" id="menuPanel">
+<a href="index.html">Accueil</a>
+<a href="publier.html">Publier une annonce</a>
+<a href="mes-annonces.html">Mes annonces</a>
+<a href="admin.html" id="menuAdministration" style="display:none">Administration</a>
+<button type="button" id="menuDeconnexion">Se déconnecter</button>
+</nav>
 
 <main>
 
@@ -178,6 +192,39 @@ const zoneModification=document.getElementById("zoneModification");
 const modType=document.getElementById("modType");
 const modChamps=document.getElementById("modChampsCaracteristiques");
 
+const menuToggle=document.getElementById("menuToggle");
+const menuPanel=document.getElementById("menuPanel");
+
+menuToggle.addEventListener("click",()=>{
+menuPanel.classList.toggle("open");
+});
+
+document.addEventListener("click",function(e){
+if(!menuPanel.contains(e.target)&&!menuToggle.contains(e.target)){
+menuPanel.classList.remove("open");
+}
+});
+
+document.getElementById("menuDeconnexion").addEventListener("click",async()=>{
+const {error}=await supabaseClient.auth.signOut();
+if(error){
+alert("Impossible de vous déconnecter : "+error.message);
+return;
+}
+location.href="inscription.html";
+});
+
+async function verifierDroitAdministration(){
+try{
+const {data,error}=await supabaseClient.rpc("is_admin");
+if(!error&&data===true){
+document.getElementById("menuAdministration").style.display="block";
+}
+}catch(erreur){
+console.error("Vérification administrateur :",erreur);
+}
+}
+
 function afficherMessage(texte){
 message.textContent=texte;
 }
@@ -212,7 +259,7 @@ if(statut==="Retiré")return "Annonce retirée";
 return "Disponible";
 }
 
-/* CARACTÉRISTIQUES : MÊMES CHAMPS QUE LA PUBLICATION */
+/* CARACTÉRISTIQUES */
 
 function ajouterChamp(label,nom,type="text",placeholder=""){
 const div=document.createElement("div");
@@ -461,7 +508,7 @@ lignes.push((nom==="douche"?"Douche":"Équipements")+" : "+valeurs.join(", "));
 return lignes.length?"\n\nCARACTÉRISTIQUES DU BIEN\n"+lignes.join("\n"):"";
 }
 
-/* LOCALISATION AUTOMATIQUE */
+/* LOCALISATION */
 
 async function chargerLocalitesBenin(){
 const reponse=await fetch(URL_GEOJSON);
@@ -574,7 +621,7 @@ loc.value=ancienneLoc;
 }
 }
 
-/* CONNEXION ET ANNONCES */
+/* MODÉRATION ET ANNONCES */
 
 function informationsModeration(statut){
 if(statut==="approved"){
@@ -605,6 +652,7 @@ return;
 
 utilisateurConnecte=data.user;
 connexion.style.display="none";
+verifierDroitAdministration();
 chargerMesAnnonces();
 }
 
@@ -619,6 +667,7 @@ return;
 if(data.session){
 utilisateurConnecte=data.session.user;
 connexion.style.display="none";
+verifierDroitAdministration();
 chargerMesAnnonces();
 }else{
 connexion.style.display="block";
@@ -746,7 +795,7 @@ alert("Votre annonce a été définitivement supprimée.");
 chargerMesAnnonces();
 }
 
-/* OUVERTURE DU FORMULAIRE DE MODIFICATION */
+/* MODIFICATION */
 
 async function ouvrirModification(id){
 const annonce=(window.mesAnnoncesChargees||[]).find(a=>String(a.id)===String(id));
@@ -758,11 +807,8 @@ const resultat=separerDescriptionEtCaracteristiques(annonce.description||"");
 
 modType.value=annonce.type_bien||"";
 ajouterCaracteristiques();
-
-/* Remplissage automatique des anciennes caractéristiques */
 remplirCaracteristiquesExistantes(resultat.lignes);
 
-/* La description reste séparée des caractéristiques */
 document.getElementById("modPrix").value=annonce.prix||"";
 document.getElementById("modDescription").value=resultat.description;
 document.getElementById("modNom").value=annonce.nom_annonceur||"";
@@ -871,8 +917,6 @@ if(fichiers.length>0){
 photosFinales=await televerserNouvellesPhotos(fichiers);
 }
 
-/* La description et les caractéristiques sont enregistrées séparément dans le formulaire,
-   puis réunies dans le format attendu par la base de données. */
 const descriptionComplete=description+construireCaracteristiques();
 
 const modifications={
@@ -888,7 +932,6 @@ whatsapp:document.getElementById("modWhatsapp").value.trim(),
 photos:photosFinales
 };
 
-/* Le déclencheur SQL gère automatiquement la nouvelle validation. */
 const {error}=await supabaseClient.from("annonces")
 .update(modifications)
 .eq("id",annonceEnModification.id)
