@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,7 +7,7 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f6f3;color:#20352c}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6f3;color:#20352c;visibility:hidden}
 header{background:#164b38;color:white;padding:18px 17px}
 .logo{font-size:27px;font-weight:bold}
 .logo span{color:#e5bd69}
@@ -112,6 +111,7 @@ body{padding-bottom:76px}
 
 <div class="search">
 <h2>Que recherchez-vous ?</h2>
+
 <select id="type">
 <option value="">Choisir un type de bien</option>
 <option>Chambre à louer</option>
@@ -201,6 +201,7 @@ body{padding-bottom:76px}
 <script>
 const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+const BUCKET_PHOTOS = "photos-immoconnect";
 
 let toutesLesAnnonces = [];
 let supabaseClient = null;
@@ -221,7 +222,6 @@ function normaliser(texte) {
   return String(texte ?? "").toLowerCase().trim();
 }
 
-/* Ajoute automatiquement m² aux surfaces des terrains */
 function formaterValeurCaracteristique(titre, valeur) {
   const titreNormalise = normaliser(titre);
   let valeurTexte = String(valeur ?? "").trim();
@@ -249,7 +249,7 @@ function estDisponible(annonce) {
   return obtenirStatut(annonce) === "Disponible";
 }
 
-function afficherStatut(annonce) {
+function afficherStatut() {
   return '<span class="statut statut-disponible">🟢 Disponible</span>';
 }
 
@@ -266,16 +266,24 @@ function analyserDescription(texte) {
 
   lignes.forEach(ligne => {
     const propre = ligne.replace(/^[-•]\s*/, "");
+
     if (/^caractéristiques?\s+du\s+bien\s*:?\s*$/i.test(propre)) {
       dansCaracteristiques = true;
       return;
     }
 
     const match = propre.match(/^([^:]+?)\s*:\s*(.*)$/);
+
     if (match && dansCaracteristiques) {
-      caracteristiques.push({titre: match[1].trim(), valeur: match[2].trim()});
+      caracteristiques.push({
+        titre: match[1].trim(),
+        valeur: match[2].trim()
+      });
     } else if (dansCaracteristiques) {
-      caracteristiques.push({titre: "Autres informations", valeur: propre});
+      caracteristiques.push({
+        titre: "Autres informations",
+        valeur: propre
+      });
     } else {
       description.push(propre);
     }
@@ -287,20 +295,112 @@ function analyserDescription(texte) {
   };
 }
 
-function recupererPhotos(annonce) {
-  let photos = annonce.photos || [];
+/*
+  Récupère le chemin de stockage d'une photo.
+  Les anciennes annonces peuvent contenir une URL publique.
+  Les nouvelles données peuvent également contenir directement un chemin.
+*/
+function obtenirCheminPhoto(photo) {
+  if (typeof photo !== "string" || !photo.trim()) return null;
 
-  if (typeof photos === "string") {
-    try {
-      photos = JSON.parse(photos);
-    } catch(e) {
-      photos = [photos];
-    }
+  const valeur = photo.trim();
+
+  if (!/^https?:\/\//i.test(valeur)) {
+    return valeur.replace(/^\/+/, "");
   }
 
-  if (!Array.isArray(photos)) photos = [];
+  try {
+    const url = new URL(valeur);
 
-  return photos.filter(p => typeof p === "string" && /^https?:\/\//i.test(p));
+    const marqueurPublic =
+      "/storage/v1/object/public/" + BUCKET_PHOTOS + "/";
+
+    const marqueurSigne =
+      "/storage/v1/object/sign/" + BUCKET_PHOTOS + "/";
+
+    let chemin = "";
+
+    if (url.pathname.includes(marqueurPublic)) {
+      chemin = url.pathname.split(marqueurPublic)[1];
+    } else if (url.pathname.includes(marqueurSigne)) {
+      chemin = url.pathname.split(marqueurSigne)[1];
+    } else {
+      return null;
+    }
+
+    return decodeURIComponent(chemin);
+  } catch (erreur) {
+    console.warn("Chemin de photo invalide :", erreur);
+    return null;
+  }
+}
+
+/*
+  Transforme les chemins des photos en URL temporaires sécurisées.
+  Les URL temporaires sont valables pendant une heure.
+*/
+async function preparerPhotosSignees(annonces) {
+  const cache = new Map();
+
+  async function signerPhoto(photo) {
+    const chemin = obtenirCheminPhoto(photo);
+
+    if (!chemin) return null;
+
+    if (cache.has(chemin)) {
+      return cache.get(chemin);
+    }
+
+    const promesse = (async () => {
+      const { data, error } = await supabaseClient
+        .storage
+        .from(BUCKET_PHOTOS)
+        .createSignedUrl(chemin, 3600);
+
+      if (error) {
+        console.warn("Impossible de sécuriser la photo :", chemin, error.message);
+        return null;
+      }
+
+      return data?.signedUrl || null;
+    })();
+
+    cache.set(chemin, promesse);
+
+    return await promesse;
+  }
+
+  for (const annonce of annonces) {
+    let photos = annonce.photos || [];
+
+    if (typeof photos === "string") {
+      try {
+        photos = JSON.parse(photos);
+      } catch (erreur) {
+        photos = [photos];
+      }
+    }
+
+    if (!Array.isArray(photos)) photos = [];
+
+    const photosValides = photos.filter(
+      photo => typeof photo === "string" && photo.trim()
+    );
+
+    const photosSignees = await Promise.all(
+      photosValides.map(photo => signerPhoto(photo))
+    );
+
+    annonce.photos_affichage = photosSignees.filter(Boolean);
+  }
+}
+
+function recupererPhotos(annonce) {
+  if (Array.isArray(annonce.photos_affichage)) {
+    return annonce.photos_affichage;
+  }
+
+  return [];
 }
 
 function changerPhoto(bouton, index) {
@@ -324,6 +424,7 @@ function ouvrirGalerie(image) {
 
   photosModal = JSON.parse(galerie.dataset.photos || "[]");
   indexPhotoModal = Number(image.dataset.index || 0);
+
   if (!photosModal.length) return;
 
   actualiserPhotoModal();
@@ -332,24 +433,34 @@ function ouvrirGalerie(image) {
 }
 
 function actualiserPhotoModal() {
-  document.getElementById("imageAgrandie").src = photosModal[indexPhotoModal];
+  document.getElementById("imageAgrandie").src =
+    photosModal[indexPhotoModal];
+
   document.getElementById("compteurModal").textContent =
     (indexPhotoModal + 1) + " / " + photosModal.length;
 
   const plusieurs = photosModal.length > 1;
-  document.querySelector(".modal-precedent").style.display = plusieurs ? "block" : "none";
-  document.querySelector(".modal-suivant").style.display = plusieurs ? "block" : "none";
+
+  document.querySelector(".modal-precedent").style.display =
+    plusieurs ? "block" : "none";
+
+  document.querySelector(".modal-suivant").style.display =
+    plusieurs ? "block" : "none";
 }
 
 function photoSuivante() {
   if (!photosModal.length) return;
+
   indexPhotoModal = (indexPhotoModal + 1) % photosModal.length;
   actualiserPhotoModal();
 }
 
 function photoPrecedente() {
   if (!photosModal.length) return;
-  indexPhotoModal = (indexPhotoModal - 1 + photosModal.length) % photosModal.length;
+
+  indexPhotoModal =
+    (indexPhotoModal - 1 + photosModal.length) % photosModal.length;
+
   actualiserPhotoModal();
 }
 
@@ -359,12 +470,16 @@ function fermerGalerie() {
 }
 
 function fermerSiFond(event) {
-  if (event.target.id === "modalPhoto") fermerGalerie();
+  if (event.target.id === "modalPhoto") {
+    fermerGalerie();
+  }
 }
 
 document.addEventListener("keydown", function(event) {
   const modal = document.getElementById("modalPhoto");
+
   if (!modal.classList.contains("ouverte")) return;
+
   if (event.key === "Escape") fermerGalerie();
   if (event.key === "ArrowRight") photoSuivante();
   if (event.key === "ArrowLeft") photoPrecedente();
@@ -395,17 +510,23 @@ function afficherAnnonces(annonces) {
 
     const galerieHTML = photos.length ? `
       <div class="galerie" data-photos="${securiser(JSON.stringify(photos))}">
-        <img class="photo-principale" src="${securiser(photos[0])}"
-          alt="Photo du bien immobilier" loading="lazy" data-index="0"
+        <img class="photo-principale"
+          src="${securiser(photos[0])}"
+          alt="Photo du bien immobilier"
+          loading="lazy"
+          data-index="0"
           onclick="ouvrirGalerie(this)">
-        ${photos.length > 1 ? `<div class="galerie-compteur">📷 ${photos.length} photos</div>` : ""}
+
         ${photos.length > 1 ? `
+          <div class="galerie-compteur">📷 ${photos.length} photos</div>
           <div class="galerie-miniatures">
             ${photos.map((p, index) => `
               <button type="button"
                 class="miniature ${index === 0 ? "active" : ""}"
                 onclick="changerPhoto(this, ${index})">
-                <img src="${securiser(p)}" alt="Miniature" loading="lazy">
+                <img src="${securiser(p)}"
+                  alt="Miniature"
+                  loading="lazy">
               </button>
             `).join("")}
           </div>
@@ -413,23 +534,27 @@ function afficherAnnonces(annonces) {
       </div>
     ` : `<div class="photo-absente">Photo non disponible</div>`;
 
-    const blocCaracteristiques = resultatDescription.caracteristiques.length ? `
-      <div class="bloc-info">
-        <h4>🏡 Caractéristiques du bien</h4>
-        <div class="caracteristiques">
-          ${resultatDescription.caracteristiques.map(c => `
-            <div class="caracteristique">
-              <strong>${securiser(c.titre)} :</strong>
-              ${securiser(formaterValeurCaracteristique(c.titre, c.valeur))}
-            </div>
-          `).join("")}
+    const blocCaracteristiques =
+      resultatDescription.caracteristiques.length ? `
+        <div class="bloc-info">
+          <h4>🏡 Caractéristiques du bien</h4>
+          <div class="caracteristiques">
+            ${resultatDescription.caracteristiques.map(c => `
+              <div class="caracteristique">
+                <strong>${securiser(c.titre)} :</strong>
+                ${securiser(
+                  formaterValeurCaracteristique(c.titre, c.valeur)
+                )}
+              </div>
+            `).join("")}
+          </div>
         </div>
-      </div>
-    ` : "";
+      ` : "";
 
     return `
       <article class="annonce">
         ${galerieHTML}
+
         <div class="contenu-annonce">
           <div class="entete-annonce">
             <h3>${securiser(a.type_bien || "Bien immobilier")}</h3>
@@ -439,13 +564,19 @@ function afficherAnnonces(annonces) {
 
           <div class="prix">
             ${securiser(a.prix || "Prix à préciser")} FCFA
-            <small>${String(a.type_bien || "").toLowerCase().includes("louer") ? "/ mois" : ""}</small>
+            <small>
+              ${String(a.type_bien || "").toLowerCase().includes("louer")
+                ? "/ mois"
+                : ""}
+            </small>
           </div>
 
           ${resultatDescription.description ? `
             <div class="bloc-info">
               <h4>📝 Description</h4>
-              <p class="description-texte">${securiser(resultatDescription.description)}</p>
+              <p class="description-texte">
+                ${securiser(resultatDescription.description)}
+              </p>
             </div>
           ` : ""}
 
@@ -460,15 +591,22 @@ function afficherAnnonces(annonces) {
           </div>
 
           ${a.nom_annonceur ? `
-            <p class="annonceur">👤 Annonceur : <strong>${securiser(a.nom_annonceur)}</strong></p>
+            <p class="annonceur">
+              👤 Annonceur :
+              <strong>${securiser(a.nom_annonceur)}</strong>
+            </p>
           ` : ""}
 
-          <a class="voir-details" href="bien.html?id=${encodeURIComponent(a.id)}">
+          <a class="voir-details"
+            href="bien.html?id=${encodeURIComponent(a.id)}">
             Voir les détails du bien
           </a>
 
           ${telephone ? `
-            <a class="contact" href="https://wa.me/${telephone}" target="_blank" rel="noopener">
+            <a class="contact"
+              href="https://wa.me/${telephone}"
+              target="_blank"
+              rel="noopener">
               Contacter sur WhatsApp
             </a>
           ` : ""}
@@ -487,6 +625,7 @@ function rechercher() {
     if (!estDisponible(a)) return false;
 
     const typeOK = !type || normaliser(a.type_bien).includes(type);
+
     const depValue = a.departement || a["département"];
     const depOK = !dep || normaliser(depValue) === dep;
 
@@ -505,13 +644,15 @@ function rechercher() {
     resultats.length + " annonce(s) disponible(s) trouvée(s).";
 }
 
-async function chargerAnnonces() {
+/*
+  Protection de la page :
+  - vérifie la session avant de charger les annonces ;
+  - redirige les visiteurs non connectés ;
+  - redirige également si l'utilisateur se déconnecte.
+*/
+async function demarrerPage() {
   const liste = document.getElementById("listeAnnonces");
   const diagnostic = document.getElementById("diagnostic");
-
-  liste.innerHTML = "Chargement des annonces...";
-  diagnostic.style.display = "block";
-  diagnostic.textContent = "Connexion à Supabase en cours...";
 
   try {
     if (!window.supabase) {
@@ -523,6 +664,48 @@ async function chargerAnnonces() {
       SUPABASE_KEY
     );
 
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      window.location.replace("inscription.html");
+      return;
+    }
+
+    document.body.style.visibility = "visible";
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        window.location.replace("inscription.html");
+      }
+    });
+
+    await chargerAnnonces();
+
+  } catch (erreur) {
+    console.error("Erreur de démarrage :", erreur);
+
+    document.body.style.visibility = "visible";
+
+    liste.innerHTML =
+      "<p>Impossible de vérifier votre connexion. Veuillez vous reconnecter.</p>";
+
+    diagnostic.style.display = "block";
+    diagnostic.textContent = "Détail : " + erreur.message;
+  }
+}
+
+async function chargerAnnonces() {
+  const liste = document.getElementById("listeAnnonces");
+  const diagnostic = document.getElementById("diagnostic");
+
+  liste.innerHTML = "Chargement des annonces...";
+  diagnostic.style.display = "block";
+  diagnostic.textContent = "Connexion sécurisée à Supabase en cours...";
+
+  try {
     const { data, error } = await supabaseClient
       .from("annonces")
       .select("*")
@@ -537,6 +720,12 @@ async function chargerAnnonces() {
     }
 
     toutesLesAnnonces = data || [];
+
+    /*
+      Les photos sont signées avant leur affichage.
+      Les liens temporaires ne sont pas enregistrés dans la base.
+    */
+    await preparerPhotosSignees(toutesLesAnnonces);
 
     const annoncesDisponibles = toutesLesAnnonces.filter(estDisponible);
 
@@ -554,12 +743,16 @@ async function chargerAnnonces() {
 
   } catch (erreur) {
     console.error("Erreur de chargement :", erreur);
-    liste.innerHTML = "<p>Une erreur est survenue pendant le chargement.</p>";
-    diagnostic.textContent = "Détail de l'erreur : " + erreur.message;
+
+    liste.innerHTML =
+      "<p>Une erreur est survenue pendant le chargement.</p>";
+
+    diagnostic.textContent =
+      "Détail de l'erreur : " + erreur.message;
   }
 }
 
-chargerAnnonces();
+demarrerPage();
 </script>
 
 </body>
