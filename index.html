@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,10 +9,63 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f6f3;color:#20352c;visibility:hidden}
-header{background:#164b38;color:white;padding:18px 17px}
+
+header{
+  background:#164b38;
+  color:white;
+  padding:15px 17px;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  position:relative;
+  z-index:100;
+}
+.menu-btn{
+  width:43px;
+  height:42px;
+  padding:0;
+  margin:0;
+  background:#236c4d;
+  color:white;
+  border:1px solid #ffffff55;
+  border-radius:8px;
+  font-size:25px;
+}
+.header-texte{flex:1}
 .logo{font-size:27px;font-weight:bold}
 .logo span{color:#e5bd69}
 header p{font-size:12px;margin:5px 0 0}
+
+.menu{
+  display:none;
+  position:absolute;
+  z-index:5000;
+  top:65px;
+  left:12px;
+  width:245px;
+  background:white;
+  border-radius:11px;
+  box-shadow:0 5px 20px #00000030;
+  overflow:hidden;
+}
+.menu.ouvert{display:block}
+.menu a,.menu button{
+  display:block;
+  width:100%;
+  padding:15px;
+  margin:0;
+  border:0;
+  border-bottom:1px solid #edf1ed;
+  border-radius:0;
+  background:white;
+  color:#164b38;
+  text-align:left;
+  text-decoration:none;
+  font-size:15px;
+  font-weight:bold;
+}
+.menu a:hover,.menu button:hover{background:#eef7f0}
+
 .hero{background:linear-gradient(135deg,#164b38,#236c4d);color:white;text-align:center;padding:38px 18px}
 .hero h1{font-size:27px;margin:5px 0 12px}
 .hero p{line-height:1.7;font-size:14px;max-width:550px;margin:auto}
@@ -77,6 +131,7 @@ section{padding:13px 16px}
 footer{background:#164b38;color:white;padding:25px;text-align:center;font-size:13px;margin-top:20px}
 #resultat{font-size:13px;color:#087a43;font-weight:bold}
 .diagnostic{background:#fff4d8;border:1px solid #e5bd69;padding:12px;border-radius:9px;margin-top:12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+
 @media(min-width:700px){
 #listeAnnonces{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bouton-fixe{display:none!important}
@@ -94,9 +149,20 @@ body{padding-bottom:76px}
 <body>
 
 <header>
-<div class="logo">Immo<span>Connect</span></div>
-<p>Votre logement, plus facilement.</p>
+<button type="button" class="menu-btn" id="menuBtn" aria-label="Ouvrir le menu">☰</button>
+<div class="header-texte">
+  <div class="logo">Immo<span>Connect</span></div>
+  <p>Votre logement, plus facilement.</p>
+</div>
 </header>
+
+<nav class="menu" id="menu">
+  <a href="index.html">Accueil</a>
+  <a href="publier.html">Publier une annonce</a>
+  <a href="mes-annonces.html">Mes annonces</a>
+  <a href="admin.html" id="lienAdmin" style="display:none">Administration</a>
+  <button type="button" id="deconnexion">Se déconnecter</button>
+</nav>
 
 <div class="hero">
 <h1>Trouvez votre prochain logement !</h1>
@@ -106,7 +172,7 @@ body{padding-bottom:76px}
 <div class="publish-top">
 <h2>Vous avez un bien immobilier ?</h2>
 <p>Propriétaires et agences, publiez vos annonces sur ImmoConnect.</p>
-<a class="bouton-publication" href="inscription.html">Publier une annonce</a>
+<a class="bouton-publication" href="publier.html">Publier une annonce</a>
 </div>
 
 <div class="search">
@@ -167,7 +233,7 @@ body{padding-bottom:76px}
 <div class="publish">
 <h2>Vous avez un bien immobilier ?</h2>
 <p>Propriétaires et agences, publiez vos annonces sur ImmoConnect.</p>
-<button onclick="location.href='inscription.html'">Publier une annonce</button>
+<button onclick="location.href='publier.html'">Publier une annonce</button>
 </div>
 <div class="info">
 <h2>Bienvenue sur ImmoConnect</h2>
@@ -183,7 +249,7 @@ body{padding-bottom:76px}
 </footer>
 
 <div class="bouton-fixe">
-<a href="inscription.html">+ Publier une annonce</a>
+<a href="publier.html">+ Publier une annonce</a>
 </div>
 
 <div class="modal-photo" id="modalPhoto" onclick="fermerSiFond(event)">
@@ -207,6 +273,37 @@ let toutesLesAnnonces = [];
 let supabaseClient = null;
 let photosModal = [];
 let indexPhotoModal = 0;
+
+const menu = document.getElementById("menu");
+const menuBtn = document.getElementById("menuBtn");
+const lienAdmin = document.getElementById("lienAdmin");
+const deconnexion = document.getElementById("deconnexion");
+
+menuBtn.addEventListener("click",function(){
+  menu.classList.toggle("ouvert");
+});
+
+document.addEventListener("click",function(e){
+  if(!menu.contains(e.target) && !menuBtn.contains(e.target)){
+    menu.classList.remove("ouvert");
+  }
+});
+
+deconnexion.addEventListener("click",async function(){
+  deconnexion.disabled = true;
+  deconnexion.textContent = "Déconnexion...";
+
+  const {error} = await supabaseClient.auth.signOut();
+
+  if(error){
+    deconnexion.disabled = false;
+    deconnexion.textContent = "Se déconnecter";
+    alert("Impossible de vous déconnecter : " + error.message);
+    return;
+  }
+
+  window.location.replace("inscription.html");
+});
 
 function securiser(texte) {
   return String(texte ?? "").replace(/[&<>"']/g, c => ({
@@ -295,11 +392,6 @@ function analyserDescription(texte) {
   };
 }
 
-/*
-  Récupère le chemin de stockage d'une photo.
-  Les anciennes annonces peuvent contenir une URL publique.
-  Les nouvelles données peuvent également contenir directement un chemin.
-*/
 function obtenirCheminPhoto(photo) {
   if (typeof photo !== "string" || !photo.trim()) return null;
 
@@ -335,10 +427,6 @@ function obtenirCheminPhoto(photo) {
   }
 }
 
-/*
-  Transforme les chemins des photos en URL temporaires sécurisées.
-  Les URL temporaires sont valables pendant une heure.
-*/
 async function preparerPhotosSignees(annonces) {
   const cache = new Map();
 
@@ -644,12 +732,6 @@ function rechercher() {
     resultats.length + " annonce(s) disponible(s) trouvée(s).";
 }
 
-/*
-  Protection de la page :
-  - vérifie la session avant de charger les annonces ;
-  - redirige les visiteurs non connectés ;
-  - redirige également si l'utilisateur se déconnecte.
-*/
 async function demarrerPage() {
   const liste = document.getElementById("listeAnnonces");
   const diagnostic = document.getElementById("diagnostic");
@@ -676,6 +758,15 @@ async function demarrerPage() {
 
     document.body.style.visibility = "visible";
 
+    // Vérification du rôle administrateur.
+    const { data: estAdmin, error: erreurAdmin } =
+      await supabaseClient.rpc("is_admin");
+
+    if (!erreurAdmin && estAdmin === true) {
+      lienAdmin.style.display = "block";
+    }
+
+    // Déconnexion automatique si la session disparaît.
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || !session) {
         window.location.replace("inscription.html");
@@ -721,10 +812,6 @@ async function chargerAnnonces() {
 
     toutesLesAnnonces = data || [];
 
-    /*
-      Les photos sont signées avant leur affichage.
-      Les liens temporaires ne sont pas enregistrés dans la base.
-    */
     await preparerPhotosSignees(toutesLesAnnonces);
 
     const annoncesDisponibles = toutesLesAnnonces.filter(estDisponible);
