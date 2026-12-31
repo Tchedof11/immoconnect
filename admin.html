@@ -1,4 +1,6 @@
-<!DOCTYPE html><html lang="fr">
+
+<!DOCTYPE html>
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,7 +22,7 @@ button:disabled{opacity:.5;cursor:wait}
 .refuser,.danger{background:#b42318}
 .secondaire{background:#e8efea;color:#234333;width:100%;text-align:left;margin-top:10px;padding:15px}
 .bouton-large{background:#087a43;width:100%;text-align:left;padding:16px;margin-top:10px;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.compteur{display:none;background:#e00000;color:white;min-width:29px;height:29px;padding:4px 8px;border-radius:50px;text-align:center;font-size:15px;font-weight:bold;line-height:21px}
+.compteur{display:inline-block;background:#e00000;color:white;min-width:29px;height:29px;padding:4px 8px;border-radius:50px;text-align:center;font-size:15px;font-weight:bold;line-height:21px}
 .retour{background:#777;margin-bottom:15px}
 .section{display:none}
 .vide{background:white;padding:22px;border-radius:10px;text-align:center;color:#666}
@@ -68,7 +70,8 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <div class="card">
 <h2>Tableau de bord administrateur</h2>
 <p id="message" class="message">Vérification de votre accès...</p>
-</div><div id="menuPrincipal" class="card section">
+</div>
+<div id="menuPrincipal" class="card section">
 <h2>Menu d'administration</h2>
 <button class="bouton-large" id="ouvrirNouvelles">
 <span>📥 Nouvelles annonces à traiter</span>
@@ -77,32 +80,39 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <button class="bouton-large" id="ouvrirTraitees">📁 Annonces traitées</button>
 <button class="bouton-large" id="ouvrirRecuperation">🔑 Demandes de récupération</button>
 <button class="bouton-large" id="ouvrirCollaborateurs" style="display:none">👥 Gestion des collaborateurs</button>
-</div><div id="zoneNouvelles" class="card section">
+</div>
+<div id="zoneNouvelles" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Nouvelles annonces à traiter</h2>
 <div id="listeNouvelles"></div>
-</div><div id="zoneDetails" class="card section">
+</div>
+<div id="zoneDetails" class="card section">
 <button class="retour" onclick="retourListe()">← Retour à la liste</button>
 <div id="detailsAnnonce"></div>
-</div><div id="zoneTraitees" class="card section">
+</div>
+<div id="zoneTraitees" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Annonces traitées</h2>
 <button class="secondaire" id="ouvrirApprouvees">✅ Annonces approuvées</button>
 <button class="secondaire" id="ouvrirRefusees">❌ Annonces refusées</button>
-</div><div id="zoneListeTraitees" class="card section">
+</div>
+<div id="zoneListeTraitees" class="card section">
 <button class="retour" onclick="retourTraitees()">← Retour</button>
 <h2 id="titreTraitees"></h2>
 <div id="listeTraitees"></div>
-</div><div id="zoneDetailsTraitees" class="card section">
+</div>
+<div id="zoneDetailsTraitees" class="card section">
 <button class="retour" onclick="retourListeTraitees()">← Retour à la liste</button>
 <div id="detailsAnnonceTraitee"></div>
-</div><div id="zoneRecuperation" class="card section">
+</div>
+<div id="zoneRecuperation" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Demandes de récupération</h2>
 <button class="secondaire" id="voirDemandes">📥 Voir les demandes en attente</button>
 <button class="secondaire" id="voirTraitees">✅ Demandes traitées</button>
 <div id="listeDemandes"></div>
-</div><div id="gestionCollaborateurs" class="card section">
+</div>
+<div id="gestionCollaborateurs" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Gestion des collaborateurs</h2>
 <p>Cette section est réservée au propriétaire d'ImmoConnect. La personne doit déjà posséder un compte ImmoConnect.</p>
@@ -114,7 +124,9 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 </div>
 <p id="messageCollaborateur" class="message">Saisissez le numéro au format international, par exemple +229XXXXXXXX.</p>
 </div>
-</main><footer>ImmoConnect - Votre logement, plus facilement.</footer><div class="modal" id="modalRefus">
+</main>
+<footer>ImmoConnect - Votre logement, plus facilement.</footer>
+<div class="modal" id="modalRefus">
 <div class="modal-contenu">
 <h2>Motif du refus</h2>
 <p>Choisissez obligatoirement la raison pour laquelle cette annonce n'est pas acceptée.</p>
@@ -136,7 +148,8 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <button class="confirmer-refus" id="confirmerRefus">Confirmer le refus</button>
 </div>
 </div>
-</div><div id="visionneuse">
+</div>
+<div id="visionneuse">
 <div class="visionneuse-haut">
 <strong>Photos de l'annonce</strong>
 <button class="fermer-photo" id="fermerPhoto">✕ Fermer</button>
@@ -147,7 +160,8 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <span id="compteurPhotos">1 / 1</span>
 <button id="photoSuivante">Suivante ❯</button>
 </div>
-</div><script>
+</div>
+<script>
 const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -191,8 +205,8 @@ return [];
 function actualiserCompteur(){
 const nombre=toutesLesAnnonces.filter(a=>a.moderation_status==="pending").length;
 const badge=document.getElementById("compteurNouvelles");
-badge.textContent=nombre;
-badge.style.display=nombre>0?"inline-block":"none";
+badge.textContent=String(nombre);
+badge.style.display="inline-block";
 }
 
 async function verifierAcces(){
@@ -545,5 +559,6 @@ document.getElementById("retirerCollaborateur").addEventListener("click",()=>ger
 
 /* DÉMARRAGE */
 verifierAcces();
-</script></body>
+</script>
+</body>
 </html>
