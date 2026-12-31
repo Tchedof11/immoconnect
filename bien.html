@@ -8,9 +8,15 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f4f7f5;color:#26352d}
-header{background:#164b38;color:white;padding:18px;text-align:center}
+header{background:#164b38;color:white;padding:15px 18px;text-align:center;position:relative}
 header h1{margin:0;font-size:26px}
 header span{color:#e5bd69}
+header p{margin:7px 0 0}
+.menu-bouton{position:absolute;left:15px;top:17px;background:#ffffff20;color:white;border:1px solid #ffffff70;border-radius:7px;padding:8px 12px;font-size:22px;cursor:pointer}
+.menu{display:none;position:absolute;top:100%;left:10px;width:230px;background:white;color:#26352d;border-radius:10px;box-shadow:0 5px 20px #0003;z-index:100;padding:8px;text-align:left}
+.menu.ouvert{display:block}
+.menu a,.menu button{display:block;width:100%;padding:13px;text-decoration:none;color:#26352d;border:0;background:white;text-align:left;font-size:15px;border-radius:6px;cursor:pointer}
+.menu a:hover,.menu button:hover{background:#eaf3ed}
 main{max-width:850px;margin:20px auto;padding:15px}
 .carte{background:white;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #00000010}
 h2{color:#164b38;font-size:20px}
@@ -36,6 +42,14 @@ footer{text-align:center;padding:20px;color:#777;font-size:13px}
 <body>
 
 <header>
+<button class="menu-bouton" onclick="basculerMenu()" aria-label="Ouvrir le menu">☰</button>
+<nav id="menuPrincipal" class="menu">
+<a href="index.html">Accueil</a>
+<a href="publier.html">Publier une annonce</a>
+<a href="mes-annonces.html">Mes annonces</a>
+<a href="admin.html" id="lienAdministration" style="display:none">Administration</a>
+<button onclick="deconnecter()">Se déconnecter</button>
+</nav>
 <h1>Immo<span>Connect</span></h1>
 <p>Votre logement, plus facilement.</p>
 </header>
@@ -72,6 +86,28 @@ let supabaseClient = null;
 let photosActuelles = [];
 let indexPhoto = 0;
 
+function basculerMenu(){
+  document.getElementById("menuPrincipal").classList.toggle("ouvert");
+}
+
+document.addEventListener("click",function(e){
+  const menu=document.getElementById("menuPrincipal");
+  const bouton=document.querySelector(".menu-bouton");
+  if(!menu.contains(e.target) && !bouton.contains(e.target)){
+    menu.classList.remove("ouvert");
+  }
+});
+
+async function deconnecter(){
+  if(!supabaseClient) return;
+  const resultat=await supabaseClient.auth.signOut();
+  if(resultat.error){
+    alert("Impossible de se déconnecter : "+resultat.error.message);
+    return;
+  }
+  window.location.href="inscription.html";
+}
+
 function securiser(texte){
   return String(texte ?? "").replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -82,7 +118,6 @@ function normaliser(texte){
   return String(texte ?? "").toLowerCase().trim();
 }
 
-/* Vérifie le statut réel de l'annonce */
 function obtenirStatut(annonce){
   const statut = normaliser(annonce.statut);
 
@@ -93,7 +128,6 @@ function obtenirStatut(annonce){
   return "Disponible";
 }
 
-/* Ajoute automatiquement l'unité m² aux surfaces */
 function formaterValeurCaracteristique(titre,valeur){
   const titreNormalise = normaliser(titre);
   let valeurTexte = String(valeur ?? "").trim();
@@ -270,6 +304,19 @@ async function chargerBien(){
       SUPABASE_KEY
     );
 
+    const sessionResultat = await supabaseClient.auth.getSession();
+    const session = sessionResultat.data.session;
+
+    if(!session){
+      window.location.href="inscription.html";
+      return;
+    }
+
+    const adminResultat=await supabaseClient.rpc("is_admin");
+    if(!adminResultat.error && adminResultat.data===true){
+      document.getElementById("lienAdministration").style.display="block";
+    }
+
     const id = new URLSearchParams(window.location.search).get("id");
 
     if(!id || !/^\d+$/.test(id)){
@@ -295,7 +342,6 @@ async function chargerBien(){
       return;
     }
 
-    /* Bloque les annonces louées, vendues ou retirées */
     const statut = obtenirStatut(annonce);
 
     if(statut !== "Disponible"){
