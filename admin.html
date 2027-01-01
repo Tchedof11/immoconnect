@@ -79,11 +79,13 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <h1>ImmoConnect</h1>
 <div>Espace d'administration</div>
 </header>
+
 <main>
 <div class="card">
 <h2>Tableau de bord administrateur</h2>
 <p id="message" class="message">Vérification de votre accès...</p>
 </div>
+
 <div id="menuPrincipal" class="card section">
 <h2>Menu d'administration</h2>
 <button class="bouton-large" id="ouvrirNouvelles">
@@ -97,30 +99,36 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 </button>
 <button class="bouton-large" id="ouvrirCollaborateurs" style="display:none">👥 Gestion des collaborateurs</button>
 </div>
+
 <div id="zoneNouvelles" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Nouvelles annonces à traiter</h2>
 <div id="listeNouvelles"></div>
 </div>
+
 <div id="zoneDetails" class="card section">
 <button class="retour" onclick="retourListe()">← Retour à la liste</button>
 <div id="detailsAnnonce"></div>
 </div>
+
 <div id="zoneTraitees" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Annonces traitées</h2>
 <button class="secondaire" id="ouvrirApprouvees">✅ Annonces approuvées</button>
 <button class="secondaire" id="ouvrirRefusees">❌ Annonces refusées</button>
 </div>
+
 <div id="zoneListeTraitees" class="card section">
 <button class="retour" onclick="retourTraitees()">← Retour</button>
 <h2 id="titreTraitees"></h2>
 <div id="listeTraitees"></div>
 </div>
+
 <div id="zoneDetailsTraitees" class="card section">
 <button class="retour" onclick="retourListeTraitees()">← Retour à la liste</button>
 <div id="detailsAnnonceTraitee"></div>
 </div>
+
 <div id="zoneRecuperation" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Demandes de récupération</h2>
@@ -128,6 +136,7 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <button class="secondaire" id="voirTraitees">✅ Demandes traitées</button>
 <div id="listeDemandes"></div>
 </div>
+
 <div id="gestionCollaborateurs" class="card section">
 <button class="retour" onclick="retourMenu()">← Retour au tableau de bord</button>
 <h2>Gestion des collaborateurs</h2>
@@ -141,7 +150,9 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <p id="messageCollaborateur" class="message">Saisissez le numéro au format international, par exemple +229XXXXXXXX.</p>
 </div>
 </main>
+
 <footer>ImmoConnect - Votre logement, plus facilement.</footer>
+
 <div class="modal" id="modalRefus">
 <div class="modal-contenu">
 <h2>Motif du refus</h2>
@@ -165,6 +176,7 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 </div>
 </div>
 </div>
+
 <div id="visionneuse">
 <div class="visionneuse-haut">
 <strong>Photos de l'annonce</strong>
@@ -177,15 +189,91 @@ footer{text-align:center;color:#777;margin:25px 0;font-size:13px}
 <button id="photoSuivante">Suivante ❯</button>
 </div>
 </div>
+
 <script>
 const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+const BUCKET_PHOTOS="photos-immoconnect";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* SIGNATURE ET AFFICHAGE SÉCURISÉ DES PHOTOS */
+const cachePhotosSignees=new Map();
+
+function obtenirCheminPhoto(photo){
+if(typeof photo!=="string"||!photo.trim())return null;
+const valeur=photo.trim();
+
+if(!/^https?:\/\//i.test(valeur)){
+const chemin=valeur.replace(/^\/+/,"");
+if(!chemin||chemin.split("/").includes(".."))return null;
+return chemin;
+}
+
+try{
+const url=new URL(valeur);
+if(url.hostname!=="kqxfisaoetsxjyvnzjuk.supabase.co"){
+return {externe:valeur};
+}
+
+const marqueurs=[
+"/storage/v1/object/public/"+BUCKET_PHOTOS+"/",
+"/storage/v1/object/sign/"+BUCKET_PHOTOS+"/",
+"/storage/v1/object/authenticated/"+BUCKET_PHOTOS+"/"
+];
+
+for(const marqueur of marqueurs){
+const position=url.pathname.indexOf(marqueur);
+if(position!==-1){
+const chemin=decodeURIComponent(url.pathname.substring(position+marqueur.length));
+if(!chemin||chemin.split("/").includes(".."))return null;
+return chemin;
+}
+}
+return null;
+}catch(e){
+console.error("Adresse de photo invalide :",e);
+return null;
+}
+}
+
+async function obtenirUrlPhotoSignee(photo){
+const resultat=obtenirCheminPhoto(photo);
+if(!resultat)return null;
+
+if(typeof resultat==="object"&&resultat.externe){
+return resultat.externe;
+}
+
+if(cachePhotosSignees.has(resultat)){
+return cachePhotosSignees.get(resultat);
+}
+
+const {data,error}=await client.storage
+.from(BUCKET_PHOTOS)
+.createSignedUrl(resultat,3600);
+
+if(error||!data?.signedUrl){
+console.error("Impossible de créer le lien temporaire de la photo :",error?.message);
+return null;
+}
+
+cachePhotosSignees.set(resultat,data.signedUrl);
+return data.signedUrl;
+}
+
+async function photosAnnonceAffichage(photos){
+const liste=photosAnnonce(photos);
+const resultats=await Promise.all(
+liste.map(photo=>obtenirUrlPhotoSignee(photo))
+);
+return resultats.filter(Boolean);
+}
 
 /* MENU GLOBAL */
 function basculerMenuGlobal(){
 document.getElementById("menuGlobal").classList.toggle("ouvert");
 }
+
 document.addEventListener("click",function(e){
 const menu=document.getElementById("menuGlobal");
 const bouton=document.querySelector(".menu-bouton");
@@ -193,6 +281,7 @@ if(menu&&!menu.contains(e.target)&&!bouton.contains(e.target)){
 menu.classList.remove("ouvert");
 }
 });
+
 async function deconnecter(){
 if(!confirm("Voulez-vous vraiment vous déconnecter ?"))return;
 const {error}=await client.auth.signOut();
@@ -218,6 +307,7 @@ function afficherZone(id){
 zones.forEach(z=>document.getElementById(z).style.display="none");
 document.getElementById(id).style.display="block";
 }
+
 function retourMenu(){afficherZone("menuPrincipal");}
 function retourListe(){afficherZone("zoneNouvelles");}
 function retourTraitees(){afficherZone("zoneTraitees");}
@@ -226,14 +316,24 @@ function retourListeTraitees(){afficherZone("zoneListeTraitees");}
 function echapper(valeur){
 return String(valeur??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function dateAnnonce(date){return date?new Date(date).toLocaleDateString("fr-FR"):"Non renseignée";}
-function heureAnnonce(date){return date?new Date(date).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Non renseignée";}
+
+function dateAnnonce(date){
+return date?new Date(date).toLocaleDateString("fr-FR"):"Non renseignée";
+}
+
+function heureAnnonce(date){
+return date?new Date(date).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"Non renseignée";
+}
 
 function photosAnnonce(photos){
-if(Array.isArray(photos))return photos;
+if(Array.isArray(photos))return photos.filter(Boolean);
 if(typeof photos==="string"){
-try{const r=JSON.parse(photos);return Array.isArray(r)?r:[];}
-catch(e){return photos.startsWith("http")?[photos]:[];}
+try{
+const r=JSON.parse(photos);
+return Array.isArray(r)?r.filter(Boolean):[];
+}catch(e){
+return /^https?:\/\//i.test(photos.trim())?[photos.trim()]:[];
+}
 }
 return [];
 }
@@ -272,28 +372,39 @@ message.textContent="Vous devez vous connecter pour accéder à l'administration
 message.className="message error";
 return;
 }
+
 sessionAdmin=data.session;
 
 const verification=await fetch(SUPABASE_URL+"/functions/v1/admin-verification",{
 method:"POST",
-headers:{"Authorization":"Bearer "+sessionAdmin.access_token,"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
+headers:{
+"Authorization":"Bearer "+sessionAdmin.access_token,
+"apikey":SUPABASE_KEY,
+"Content-Type":"application/json"
+},
 body:JSON.stringify({})
 });
+
 const resultat=await verification.json();
+
 if(!verification.ok||resultat.is_admin!==true){
 message.textContent="Accès refusé. Vous n'êtes pas autorisé à administrer ImmoConnect.";
 message.className="message error";
 return;
 }
 
-/* Le lien Administration apparaît uniquement après validation de l'accès administrateur */
 document.getElementById("lienAdministrationGlobal").style.display="block";
 
 message.textContent="Accès administrateur confirmé !";
 message.className="message success";
 afficherZone("menuPrincipal");
 
-const {data:monRole,error:roleError}=await client.from("admin_users").select("role").eq("user_id",sessionAdmin.user.id).maybeSingle();
+const {data:monRole,error:roleError}=await client
+.from("admin_users")
+.select("role")
+.eq("user_id",sessionAdmin.user.id)
+.maybeSingle();
+
 if(!roleError&&monRole&&monRole.role==="owner"){
 document.getElementById("ouvrirCollaborateurs").style.display="block";
 }
@@ -301,8 +412,8 @@ document.getElementById("ouvrirCollaborateurs").style.display="block";
 await chargerAnnonces();
 await actualiserCompteurRecuperation();
 
-/* Actualisation automatique des deux compteurs toutes les 30 secondes */
 if(actualisationCompteur)clearInterval(actualisationCompteur);
+
 actualisationCompteur=setInterval(async()=>{
 await chargerAnnonces();
 await actualiserCompteurRecuperation();
@@ -320,44 +431,67 @@ afficherZone("zoneNouvelles");
 await chargerAnnonces();
 afficherNouvelles();
 });
-document.getElementById("ouvrirTraitees").addEventListener("click",()=>afficherZone("zoneTraitees"));
+
+document.getElementById("ouvrirTraitees").addEventListener("click",()=>{
+afficherZone("zoneTraitees");
+});
+
 document.getElementById("ouvrirApprouvees").addEventListener("click",()=>{
-statutListeTraitee="approved";chargerListeTraitees();
+statutListeTraitee="approved";
+chargerListeTraitees();
 });
+
 document.getElementById("ouvrirRefusees").addEventListener("click",()=>{
-statutListeTraitee="rejected";chargerListeTraitees();
+statutListeTraitee="rejected";
+chargerListeTraitees();
 });
+
 document.getElementById("ouvrirRecuperation").addEventListener("click",async()=>{
 afficherZone("zoneRecuperation");
 document.getElementById("listeDemandes").innerHTML="";
 await actualiserCompteurRecuperation();
 });
-document.getElementById("ouvrirCollaborateurs").addEventListener("click",()=>afficherZone("gestionCollaborateurs"));
+
+document.getElementById("ouvrirCollaborateurs").addEventListener("click",()=>{
+afficherZone("gestionCollaborateurs");
+});
 
 /* CHARGEMENT DES ANNONCES */
 async function chargerAnnonces(){
-const {data,error}=await client.from("annonces").select("*").order("created_at",{ascending:false});
+const {data,error}=await client
+.from("annonces")
+.select("*")
+.order("created_at",{ascending:false});
+
 if(error){
 console.error("Erreur de chargement des annonces :",error.message);
 return;
 }
+
 toutesLesAnnonces=data||[];
 actualiserCompteur();
 }
-function trouverAnnonce(id){return toutesLesAnnonces.find(a=>String(a.id)===String(id));}
+
+function trouverAnnonce(id){
+return toutesLesAnnonces.find(a=>String(a.id)===String(id));
+}
 
 /* NOUVELLES ANNONCES */
 function afficherNouvelles(){
 const zone=document.getElementById("listeNouvelles");
 const annonces=toutesLesAnnonces.filter(a=>a.moderation_status==="pending");
+
 if(!annonces.length){
 zone.innerHTML='<div class="vide">Aucune nouvelle annonce à traiter.</div>';
 return;
 }
+
 zone.innerHTML="";
+
 annonces.forEach(a=>{
 const carte=document.createElement("div");
 carte.className="annonce";
+
 carte.innerHTML=`
 <div class="info">
 <p><strong>🆔 Identifiant annonceur :</strong> ${echapper(a.annonceur_id||"Non disponible")}</p>
@@ -365,7 +499,11 @@ carte.innerHTML=`
 <p><strong>🕒 Heure de soumission :</strong> ${echapper(heureAnnonce(a.created_at))}</p>
 </div>
 <button class="principal" style="width:100%;margin-top:12px">Voir les détails</button>`;
-carte.querySelector("button").addEventListener("click",()=>ouvrirDetails(a.id,false));
+
+carte.querySelector("button").addEventListener("click",()=>{
+ouvrirDetails(a.id,false);
+});
+
 zone.appendChild(carte);
 });
 }
@@ -377,48 +515,82 @@ indexPhotoActuelle=index;
 actualiserVisionneuse();
 document.getElementById("visionneuse").classList.add("visible");
 }
+
 function actualiserVisionneuse(){
 if(!photosVisionneuse.length)return;
+
 document.getElementById("photoAgrandie").src=photosVisionneuse[indexPhotoActuelle];
 document.getElementById("compteurPhotos").textContent=(indexPhotoActuelle+1)+" / "+photosVisionneuse.length;
 document.getElementById("photoPrecedente").style.visibility=photosVisionneuse.length>1?"visible":"hidden";
 document.getElementById("photoSuivante").style.visibility=photosVisionneuse.length>1?"visible":"hidden";
 }
+
 function fermerVisionneuse(){
 document.getElementById("visionneuse").classList.remove("visible");
 document.getElementById("photoAgrandie").src="";
 }
+
 document.getElementById("fermerPhoto").addEventListener("click",fermerVisionneuse);
+
 document.getElementById("photoPrecedente").addEventListener("click",()=>{
 if(!photosVisionneuse.length)return;
 indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
 actualiserVisionneuse();
 });
+
 document.getElementById("photoSuivante").addEventListener("click",()=>{
 if(!photosVisionneuse.length)return;
 indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
 actualiserVisionneuse();
 });
+
 document.getElementById("visionneuse").addEventListener("click",function(e){
 if(e.target===this)fermerVisionneuse();
 });
+
 document.addEventListener("keydown",e=>{
 if(!document.getElementById("visionneuse").classList.contains("visible"))return;
 if(e.key==="Escape")fermerVisionneuse();
-if(e.key==="ArrowRight"){indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;actualiserVisionneuse();}
-if(e.key==="ArrowLeft"){indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;actualiserVisionneuse();}
+if(e.key==="ArrowRight"){
+indexPhotoActuelle=(indexPhotoActuelle+1)%photosVisionneuse.length;
+actualiserVisionneuse();
+}
+if(e.key==="ArrowLeft"){
+indexPhotoActuelle=(indexPhotoActuelle-1+photosVisionneuse.length)%photosVisionneuse.length;
+actualiserVisionneuse();
+}
 });
 
-/* DÉTAILS DES ANNONCES */
-function ouvrirDetails(id,traitee){
+/* DÉTAILS DES ANNONCES ET PHOTOS SIGNÉES */
+async function ouvrirDetails(id,traitee){
 const a=trouverAnnonce(id);
 if(!a)return;
-const photos=photosAnnonce(a.photos).filter(p=>typeof p==="string"&&p.trim()!=="");
+
+const zone=traitee
+?document.getElementById("detailsAnnonceTraitee")
+:document.getElementById("detailsAnnonce");
+
+zone.innerHTML='<p class="message">Chargement des informations et des photos...</p>';
+
+afficherZone(traitee?"zoneDetailsTraitees":"zoneDetails");
+
+const photosOriginales=photosAnnonce(a.photos);
+const photos=await photosAnnonceAffichage(a.photos);
+
 const galerie=photos.length?`
 <div class="galerie">
-${photos.map((photo,i)=>`<button class="photo-miniature" type="button" data-photo-index="${i}"><img src="${echapper(photo)}" alt="Photo ${i+1}" loading="lazy"></button>`).join("")}
+${photos.map((photo,i)=>`
+<button class="photo-miniature" type="button" data-photo-index="${i}">
+<img src="${echapper(photo)}" alt="Photo ${i+1}" loading="lazy">
+</button>`).join("")}
 </div>
-<p class="legende-photos">Touchez une photo pour l'agrandir.</p>`:'<p class="legende-photos">Aucune photo disponible.</p>';
+<p class="legende-photos">Touchez une photo pour l'agrandir.</p>`
+:`
+<p class="legende-photos">
+${photosOriginales.length
+?"Les photos ne sont pas accessibles actuellement. Vérifiez les autorisations de stockage."
+:"Aucune photo disponible."}
+</p>`;
 
 const contenu=`
 <h2>${echapper(a.type_bien||"Bien immobilier")}</h2>
@@ -441,45 +613,59 @@ ${galerie}
 <p>${echapper(a.description||"Aucune description renseignée.")}</p>
 <p><strong>Date de soumission :</strong> ${echapper(dateAnnonce(a.created_at))}</p>
 <p><strong>Heure :</strong> ${echapper(heureAnnonce(a.created_at))}</p>
-<p><strong>Nombre de photos :</strong> ${photos.length}</p>
+<p><strong>Nombre de photos :</strong> ${photosOriginales.length}</p>
 <p><strong>Statut de modération :</strong> <span class="statut">${echapper(a.moderation_status)}</span></p>
 ${a.motif_refus?`<p><strong>Motif du refus :</strong> ${echapper(a.motif_refus)}</p>`:""}
 <p><strong>Statut du bien :</strong> ${echapper(a.statut||"Non renseigné")}</p>
 </div>`;
 
-const zone=traitee?document.getElementById("detailsAnnonceTraitee"):document.getElementById("detailsAnnonce");
 zone.innerHTML=contenu;
+
 zone.querySelectorAll("[data-photo-index]").forEach(b=>{
-b.addEventListener("click",()=>ouvrirPhoto(photos,Number(b.dataset.photoIndex)));
+b.addEventListener("click",()=>{
+ouvrirPhoto(photos,Number(b.dataset.photoIndex));
+});
 });
 
 if(!traitee){
 const actions=document.createElement("div");
 actions.className="actions";
 actions.innerHTML='<button class="approuver">Approuver</button><button class="refuser">Refuser</button>';
-actions.querySelector(".approuver").addEventListener("click",function(){changerModeration(a.id,"approved",this,null);});
-actions.querySelector(".refuser").addEventListener("click",function(){ouvrirMotif(a.id,this);});
+
+actions.querySelector(".approuver").addEventListener("click",function(){
+changerModeration(a.id,"approved",this,null);
+});
+
+actions.querySelector(".refuser").addEventListener("click",function(){
+ouvrirMotif(a.id,this);
+});
+
 zone.appendChild(actions);
-afficherZone("zoneDetails");
-}else{afficherZone("zoneDetailsTraitees");}
+}
 }
 
 /* LISTE DES ANNONCES TRAITÉES */
 async function chargerListeTraitees(){
 await chargerAnnonces();
+
 const nom=statutListeTraitee==="approved"?"approuvées":"refusées";
 document.getElementById("titreTraitees").textContent="Annonces "+nom;
+
 const zone=document.getElementById("listeTraitees");
 const annonces=toutesLesAnnonces.filter(a=>a.moderation_status===statutListeTraitee);
+
 if(!annonces.length){
 zone.innerHTML='<div class="vide">Aucune annonce dans cette catégorie.</div>';
 afficherZone("zoneListeTraitees");
 return;
 }
+
 zone.innerHTML="";
+
 annonces.forEach(a=>{
 const carte=document.createElement("div");
 carte.className="annonce";
+
 carte.innerHTML=`
 <div class="info">
 <p><strong>🆔 Identifiant annonceur :</strong> ${echapper(a.annonceur_id||"Non disponible")}</p>
@@ -488,23 +674,36 @@ carte.innerHTML=`
 <p><strong>Modération :</strong> <span class="statut">${statutListeTraitee==="approved"?"Approuvée":"Refusée"}</span></p>
 </div>
 <button class="principal" style="width:100%;margin-top:12px">Voir les détails</button>`;
-carte.querySelector("button").addEventListener("click",()=>ouvrirDetails(a.id,true));
+
+carte.querySelector("button").addEventListener("click",()=>{
+ouvrirDetails(a.id,true);
+});
+
 zone.appendChild(carte);
 });
+
 afficherZone("zoneListeTraitees");
 }
 
 /* MODÉRATION */
 async function changerModeration(id,nouveauStatut,bouton,motif=null){
 if(nouveauStatut==="approved"&&!confirm("Confirmer l'approbation de cette annonce ?"))return;
+
 bouton.disabled=true;
-const {error}=await client.from("annonces").update({moderation_status:nouveauStatut,motif_refus:motif}).eq("id",id);
+
+const {error}=await client
+.from("annonces")
+.update({moderation_status:nouveauStatut,motif_refus:motif})
+.eq("id",id);
+
 if(error){
 alert("Modification impossible : "+error.message);
 bouton.disabled=false;
 return;
 }
+
 alert(nouveauStatut==="approved"?"Annonce approuvée.":"Annonce refusée. Le motif a été enregistré.");
+
 await chargerAnnonces();
 retourMenu();
 }
@@ -515,18 +714,29 @@ annonceEnCoursDeRefus={id:id,bouton:bouton};
 document.getElementById("choixMotif").value="";
 document.getElementById("modalRefus").classList.add("visible");
 }
+
 function fermerMotif(){
 document.getElementById("modalRefus").classList.remove("visible");
 annonceEnCoursDeRefus=null;
 }
+
 document.getElementById("annulerRefus").addEventListener("click",fermerMotif);
+
 document.getElementById("confirmerRefus").addEventListener("click",async function(){
 if(!annonceEnCoursDeRefus)return;
+
 const motif=document.getElementById("choixMotif").value;
-if(!motif){alert("Veuillez sélectionner un motif de refus.");return;}
+
+if(!motif){
+alert("Veuillez sélectionner un motif de refus.");
+return;
+}
+
 const annonce=annonceEnCoursDeRefus;
 this.disabled=true;
+
 await changerModeration(annonce.id,"rejected",annonce.bouton,motif);
+
 this.disabled=false;
 fermerMotif();
 });
@@ -536,46 +746,76 @@ document.getElementById("voirDemandes").addEventListener("click",async()=>{
 await chargerDemandes("en_attente");
 await actualiserCompteurRecuperation();
 });
-document.getElementById("voirTraitees").addEventListener("click",()=>chargerDemandes("traitee"));
+
+document.getElementById("voirTraitees").addEventListener("click",()=>{
+chargerDemandes("traitee");
+});
 
 async function chargerDemandes(statut){
 const zone=document.getElementById("listeDemandes");
 zone.innerHTML='<p class="message">Chargement des demandes...</p>';
-const {data,error}=await client.from("demandes_recuperation").select("*").eq("statut",statut).order("created_at",{ascending:false});
+
+const {data,error}=await client
+.from("demandes_recuperation")
+.select("*")
+.eq("statut",statut)
+.order("created_at",{ascending:false});
+
 if(error){
 zone.innerHTML='<p class="message error">Impossible de charger les demandes : '+echapper(error.message)+'</p>';
 return;
 }
+
 if(!data||!data.length){
 zone.innerHTML='<div class="vide">'+(statut==="en_attente"?"Aucune demande en attente.":"Aucune demande traitée.")+'</div>';
 return;
 }
+
 zone.innerHTML="";
+
 data.forEach(d=>{
 const carte=document.createElement("div");
 carte.className="demande";
+
 carte.innerHTML=`
 <h3>Demande de récupération</h3>
 <p><strong>Téléphone :</strong> ${echapper(d.telephone)}</p>
 <p><strong>Date :</strong> ${echapper(new Date(d.created_at).toLocaleString("fr-FR"))}</p>
 <p><strong>Statut :</strong> <span class="statut">${d.statut==="traitee"?"Traitée":"En attente"}</span></p>
 ${d.statut==="en_attente"?'<button class="approuver">Marquer comme traitée</button>':""}`;
+
 const bouton=carte.querySelector("button");
-if(bouton)bouton.addEventListener("click",()=>traiterDemande(d.id,bouton));
+
+if(bouton){
+bouton.addEventListener("click",()=>{
+traiterDemande(d.id,bouton);
+});
+}
+
 zone.appendChild(carte);
 });
 }
+
 async function traiterDemande(id,bouton){
 if(!confirm("Confirmer que cette demande a été traitée ?"))return;
+
 bouton.disabled=true;
-const {error}=await client.from("demandes_recuperation").update({
-statut:"traitee",traite_le:new Date().toISOString(),traite_par:sessionAdmin.user.id
-}).eq("id",id);
+
+const {error}=await client
+.from("demandes_recuperation")
+.update({
+statut:"traitee",
+traite_le:new Date().toISOString(),
+traite_par:sessionAdmin.user.id
+})
+.eq("id",id);
+
 if(error){
 alert("Impossible de traiter la demande : "+error.message);
 bouton.disabled=false;
 return;
 }
+
 alert("Demande marquée comme traitée.");
 await actualiserCompteurRecuperation();
 await chargerDemandes("en_attente");
@@ -588,32 +828,52 @@ const messageGestion=document.getElementById("messageCollaborateur");
 const boutonAjouter=document.getElementById("ajouterCollaborateur");
 const boutonRetirer=document.getElementById("retirerCollaborateur");
 const telephone=champ.value.trim();
+
 if(!telephone){
 messageGestion.textContent="Veuillez saisir le numéro de téléphone.";
 messageGestion.className="message error";
 return;
 }
+
 if(!confirm(action==="add"?"Confirmer l'ajout de ce collaborateur ?":"Confirmer le retrait de ce collaborateur ?"))return;
+
 boutonAjouter.disabled=true;
 boutonRetirer.disabled=true;
+
 messageGestion.textContent="Opération en cours...";
 messageGestion.className="message";
+
 try{
 const {data,error}=await client.auth.getSession();
-if(error||!data.session)throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
+
+if(error||!data.session){
+throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
+}
+
 const resultat=await fetch(SUPABASE_URL+"/functions/v1/gestion-collaborateurs",{
 method:"POST",
-headers:{"Authorization":"Bearer "+data.session.access_token,"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
+headers:{
+"Authorization":"Bearer "+data.session.access_token,
+"apikey":SUPABASE_KEY,
+"Content-Type":"application/json"
+},
 body:JSON.stringify({action:action,phone:telephone})
 });
+
 const reponse=await resultat.json();
-if(!resultat.ok)throw new Error(reponse.error||"Une erreur est survenue.");
+
+if(!resultat.ok){
+throw new Error(reponse.error||"Une erreur est survenue.");
+}
+
 messageGestion.textContent=reponse.message||"Opération effectuée.";
 messageGestion.className="message success";
 champ.value="";
+
 }catch(error){
 messageGestion.textContent=error.message;
 messageGestion.className="message error";
+
 }finally{
 boutonAjouter.disabled=false;
 boutonRetirer.disabled=false;
@@ -621,8 +881,13 @@ boutonRetirer.disabled=false;
 }
 
 /* BOUTONS COLLABORATEURS */
-document.getElementById("ajouterCollaborateur").addEventListener("click",()=>gererCollaborateur("add"));
-document.getElementById("retirerCollaborateur").addEventListener("click",()=>gererCollaborateur("remove"));
+document.getElementById("ajouterCollaborateur").addEventListener("click",()=>{
+gererCollaborateur("add");
+});
+
+document.getElementById("retirerCollaborateur").addEventListener("click",()=>{
+gererCollaborateur("remove");
+});
 
 /* DÉMARRAGE */
 verifierAcces();
