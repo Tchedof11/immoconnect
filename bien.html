@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -79,12 +78,14 @@ ImmoConnect - Votre logement, plus facilement.
 <script>
 const SUPABASE_URL = "https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+const BUCKET_PHOTOS = "photos-immoconnect";
 
 const contenu = document.getElementById("contenu");
 
 let supabaseClient = null;
 let photosActuelles = [];
 let indexPhoto = 0;
+const cachePhotosSignees = new Map();
 
 function basculerMenu(){
   document.getElementById("menuPrincipal").classList.toggle("ouvert");
@@ -143,7 +144,91 @@ function formaterValeurCaracteristique(titre,valeur){
   return valeurTexte;
 }
 
-function recupererPhotos(annonce){
+function obtenirCheminPhoto(photo){
+  if(typeof photo !== "string") return null;
+
+  const valeur = photo.trim();
+  if(!valeur) return null;
+
+  if(/^https?:\/\//i.test(valeur)){
+    try{
+      const url = new URL(valeur);
+
+      if(url.hostname !== new URL(SUPABASE_URL).hostname){
+        return {urlExterne:valeur};
+      }
+
+      const marqueurs = [
+        "/storage/v1/object/public/" + BUCKET_PHOTOS + "/",
+        "/storage/v1/object/sign/" + BUCKET_PHOTOS + "/",
+        "/storage/v1/object/authenticated/" + BUCKET_PHOTOS + "/"
+      ];
+
+      for(const marqueur of marqueurs){
+        const position = url.pathname.indexOf(marqueur);
+
+        if(position !== -1){
+          const cheminEncode = url.pathname.substring(position + marqueur.length);
+
+          let chemin;
+          try{
+            chemin = decodeURIComponent(cheminEncode);
+          }catch(e){
+            chemin = cheminEncode;
+          }
+
+          if(chemin && !chemin.split("/").includes("..")){
+            return {chemin};
+          }
+        }
+      }
+
+      return null;
+
+    }catch(e){
+      return null;
+    }
+  }
+
+  const chemin = valeur.replace(/^\/+/,"");
+
+  if(!chemin || chemin.split("/").includes("..")){
+    return null;
+  }
+
+  return {chemin};
+}
+
+async function obtenirUrlPhotoSignee(photo){
+  const resultat = obtenirCheminPhoto(photo);
+
+  if(!resultat) return null;
+
+  if(resultat.urlExterne){
+    return resultat.urlExterne;
+  }
+
+  const chemin = resultat.chemin;
+
+  if(cachePhotosSignees.has(chemin)){
+    return cachePhotosSignees.get(chemin);
+  }
+
+  const {data,error} = await supabaseClient
+    .storage
+    .from(BUCKET_PHOTOS)
+    .createSignedUrl(chemin,3600);
+
+  if(error || !data || !data.signedUrl){
+    console.warn("Impossible de charger une photo :",chemin,error);
+    return null;
+  }
+
+  cachePhotosSignees.set(chemin,data.signedUrl);
+  return data.signedUrl;
+}
+
+async function recupererPhotos(annonce){
   let photos = annonce.photos || [];
 
   if(typeof photos === "string"){
@@ -156,9 +241,11 @@ function recupererPhotos(annonce){
 
   if(!Array.isArray(photos)) photos = [];
 
-  return photos.filter(p =>
-    typeof p === "string" && /^https?:\/\//i.test(p)
+  const resultats = await Promise.all(
+    photos.map(photo=>obtenirUrlPhotoSignee(photo))
   );
+
+  return resultats.filter(photo=>typeof photo==="string" && photo.length>0);
 }
 
 function analyserDescription(texte){
@@ -244,6 +331,8 @@ function afficherGalerie(photos){
 }
 
 function selectionnerPhoto(index){
+  if(!photosActuelles[index]) return;
+
   indexPhoto = index;
   document.getElementById("photoPrincipale").src = photosActuelles[index];
 
@@ -355,7 +444,7 @@ async function chargerBien(){
       return;
     }
 
-    photosActuelles = recupererPhotos(annonce);
+    photosActuelles = await recupererPhotos(annonce);
 
     const analyse = analyserDescription(annonce.description || "");
     const telephone = String(annonce.whatsapp || "").replace(/\D/g,"");
