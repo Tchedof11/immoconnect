@@ -19,8 +19,7 @@ header p{margin:0}
 .menu-panel a:hover,.menu-panel button:hover{background:#edf7f0}
 main{max-width:850px;margin:20px auto;padding:15px}
 .card{background:white;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
-h2{color:#087a45}
-h3{color:#087a45}
+h2,h3{color:#087a45}
 input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccc;border-radius:7px;font-size:15px;background:white}
 textarea{min-height:100px}
 button,.bouton{display:inline-block;background:#087a45;color:white;border:0;padding:12px 16px;border-radius:7px;font-size:15px;cursor:pointer;text-decoration:none;margin:5px 4px 5px 0}
@@ -184,6 +183,7 @@ const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let utilisateurConnecte=null;
 let annonceEnModification=null;
 let localitesBenin=[];
+const cachePhotosSignees=new Map();
 
 const message=document.getElementById("message");
 const connexion=document.getElementById("connexion");
@@ -239,17 +239,89 @@ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c];
 });
 }
 
+/* GESTION DES PHOTOS PRIVÉES ET ANCIENNES PHOTOS */
+
 function obtenirPhotos(photos){
-if(Array.isArray(photos))return photos;
+if(Array.isArray(photos))return photos.filter(Boolean);
 if(typeof photos==="string"){
 try{
 const resultat=JSON.parse(photos);
-return Array.isArray(resultat)?resultat:[];
+return Array.isArray(resultat)?resultat.filter(Boolean):[];
 }catch(e){
 return photos.startsWith("http")?[photos]:[];
 }
 }
 return [];
+}
+
+function obtenirCheminPhoto(photo){
+if(typeof photo!=="string"||!photo.trim())return null;
+
+let valeurPhoto=photo.trim();
+
+if(!/^https?:\/\//i.test(valeurPhoto)){
+valeurPhoto=valeurPhoto.replace(/^\/+/,"");
+if(!valeurPhoto||valeurPhoto.split("/").includes(".."))return null;
+return valeurPhoto;
+}
+
+try{
+const url=new URL(valeurPhoto);
+
+if(url.hostname!=="kqxfisaoetsxjyvnzjuk.supabase.co"){
+return {externe:valeurPhoto};
+}
+
+const marqueurs=[
+"/storage/v1/object/public/"+BUCKET_PHOTOS+"/",
+"/storage/v1/object/sign/"+BUCKET_PHOTOS+"/",
+"/storage/v1/object/authenticated/"+BUCKET_PHOTOS+"/"
+];
+
+for(const marqueur of marqueurs){
+const position=url.pathname.indexOf(marqueur);
+if(position!==-1){
+const chemin=decodeURIComponent(url.pathname.substring(position+marqueur.length));
+if(!chemin||chemin.split("/").includes(".."))return null;
+return chemin;
+}
+}
+
+return null;
+}catch(e){
+return null;
+}
+}
+
+async function obtenirUrlPhotoSignee(photo){
+const resultat=obtenirCheminPhoto(photo);
+
+if(!resultat)return null;
+if(typeof resultat==="object"&&resultat.externe)return resultat.externe;
+
+const chemin=resultat;
+
+if(cachePhotosSignees.has(chemin)){
+return cachePhotosSignees.get(chemin);
+}
+
+const {data,error}=await supabaseClient.storage
+.from(BUCKET_PHOTOS)
+.createSignedUrl(chemin,3600);
+
+if(error||!data?.signedUrl){
+console.error("Erreur URL signée pour la photo :",chemin,error);
+return null;
+}
+
+cachePhotosSignees.set(chemin,data.signedUrl);
+return data.signedUrl;
+}
+
+async function obtenirPhotosAffichage(photos){
+const liste=obtenirPhotos(photos);
+const resultats=await Promise.all(liste.map(photo=>obtenirUrlPhotoSignee(photo)));
+return resultats.filter(Boolean);
 }
 
 function libelleStatut(statut){
@@ -818,20 +890,23 @@ document.getElementById("modPhotos").value="";
 zoneModification.style.display="block";
 zoneModification.scrollIntoView({behavior:"smooth"});
 
+const zonePhotos=document.getElementById("photosActuelles");
+zonePhotos.innerHTML="<p>Chargement des photos...</p>";
+
 try{
-afficherMessage("Préparation de la modification...");
 await afficherAncienneLocalisation(annonce);
 afficherMessage("Vos annonces sont chargées.");
-}catch(error){
-alert(error.message);
-}
 
-const photos=obtenirPhotos(annonce.photos);
-const zonePhotos=document.getElementById("photosActuelles");
+const photos=await obtenirPhotosAffichage(annonce.photos);
 
 zonePhotos.innerHTML=photos.length
-?photos.map(photo=>`<img src="${securiser(photo)}" alt="Photo actuelle">`).join("")
-:"<p>Aucune photo enregistrée.</p>";
+?photos.map(photo=>`<img src="${securiser(photo)}" alt="Photo actuelle" loading="lazy">`).join("")
+:"<p>Aucune photo disponible ou impossible à charger.</p>";
+
+}catch(error){
+zonePhotos.innerHTML="<p>Impossible de charger les photos ou la localisation.</p>";
+alert(error.message);
+}
 }
 
 function annulerModification(){
@@ -858,8 +933,8 @@ contentType:fichier.type
 
 if(error)throw new Error("Impossible d'envoyer la photo "+fichier.name+" : "+error.message);
 
-const {data}=supabaseClient.storage.from(BUCKET_PHOTOS).getPublicUrl(nomFichier);
-nouvellesPhotos.push(data.publicUrl);
+/* On enregistre uniquement le chemin du fichier, jamais une URL publique. */
+nouvellesPhotos.push(nomFichier);
 }
 
 return nouvellesPhotos;
@@ -911,10 +986,21 @@ bouton.disabled=true;
 bouton.textContent="Enregistrement en cours...";
 
 try{
-let photosFinales=obtenirPhotos(annonceEnModification.photos);
+/* Si de nouvelles photos sont choisies, elles remplacent les anciennes.
+   Sinon, les anciennes photos sont conservées sous forme de chemins. */
+let photosFinales;
 
 if(fichiers.length>0){
 photosFinales=await televerserNouvellesPhotos(fichiers);
+}else{
+photosFinales=obtenirPhotos(annonceEnModification.photos)
+.map(photo=>{
+const resultat=obtenirCheminPhoto(photo);
+if(typeof resultat==="string")return resultat;
+if(resultat&&resultat.externe)return resultat.externe;
+return null;
+})
+.filter(Boolean);
 }
 
 const descriptionComplete=description+construireCaracteristiques();
