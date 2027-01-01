@@ -165,6 +165,7 @@ Retour à l'espace annonceur
 <script>
 const SUPABASE_URL="https://kqxfisaoetsxjyvnzjuk.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ak6UYRMk1Abpu0uiZzPxJg_eiLEzAVp";
+const BUCKET_PHOTOS="photos-immoconnect";
 
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
@@ -452,33 +453,50 @@ remplirSelect("localite",lignes.map(p=>p["Village_Ad"]),"Choisir un village ou q
 document.getElementById("photos").addEventListener("change",function(){
 const fichiers=[...this.files];
 const info=document.getElementById("photoInfo");
+
 if(fichiers.length>10){
 info.textContent="Maximum 10 photos.";
 this.value="";
 return;
 }
+
 if(fichiers.some(f=>f.size>5*1024*1024)){
 info.textContent="Une photo dépasse la limite de 5 Mo.";
 this.value="";
 return;
 }
+
 info.textContent=fichiers.length+" photo(s) sélectionnée(s).";
 });
 
+/* Les photos sont maintenant enregistrées sous forme de chemins,
+   et non plus sous forme d'URL publiques. */
 async function envoyerPhotos(fichiers){
-const urls=[];
+const chemins=[];
+
 for(let i=0;i<fichiers.length;i++){
 const fichier=fichiers[i];
 const extension=fichier.name.split(".").pop().toLowerCase();
-const nomFichier=utilisateurConnecte.id+"/"+Date.now()+"_"+i+"."+extension;
-const {error}=await supabaseClient.storage.from("photos-immoconnect").upload(
-nomFichier,fichier,{contentType:fichier.type,upsert:false}
-);
+
+const nomFichier=
+utilisateurConnecte.id+"/"+
+Date.now()+"_"+i+"."+extension;
+
+const {error}=await supabaseClient
+.storage
+.from(BUCKET_PHOTOS)
+.upload(nomFichier,fichier,{
+contentType:fichier.type,
+upsert:false
+});
+
 if(error) throw error;
-const {data}=supabaseClient.storage.from("photos-immoconnect").getPublicUrl(nomFichier);
-urls.push(data.publicUrl);
+
+/* On conserve uniquement le chemin de l'objet */
+chemins.push(nomFichier);
 }
-return urls;
+
+return chemins;
 }
 
 formulaire.addEventListener("submit",async function(e){
@@ -491,10 +509,12 @@ if(fichiers.length<1||fichiers.length>10){
 afficherMessage("Ajoutez entre 1 et 10 photos.","error");
 return;
 }
+
 if(fichiers.some(f=>f.size>5*1024*1024)){
 afficherMessage("Chaque photo doit peser 5 Mo maximum.","error");
 return;
 }
+
 if(fichiers.some(f=>!["image/jpeg","image/png","image/webp","image/gif"].includes(f.type))){
 afficherMessage("Format de photo non accepté.","error");
 return;
@@ -505,11 +525,13 @@ boutonPublier.textContent="Envoi de votre annonce...";
 
 try{
 const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+
 if(sessionError) throw sessionError;
 if(!sessionData.session) throw new Error("Votre session a expiré. Reconnectez-vous.");
+
 utilisateurConnecte=sessionData.session.user;
 
-const urlsPhotos=await envoyerPhotos(fichiers);
+const cheminsPhotos=await envoyerPhotos(fichiers);
 
 const annonce={
 "type_bien":typeBien.value,
@@ -519,7 +541,7 @@ const annonce={
 "commune":document.getElementById("commune").value,
 "arrondissement":document.getElementById("arrondissement").value,
 "localite":document.getElementById("localite").value,
-"photos":urlsPhotos,
+"photos":cheminsPhotos,
 "nom_annonceur":document.getElementById("nom_annonceur").value.trim(),
 "whatsapp":document.getElementById("whatsapp").value.trim(),
 "statut":"Disponible",
@@ -528,12 +550,18 @@ const annonce={
 };
 
 const {error}=await supabaseClient.from("annonces").insert([annonce]);
+
 if(error) throw error;
 
 formulaire.reset();
 champsCaracteristiques.innerHTML='<p class="note">Choisissez d’abord le type de bien.</p>';
 document.getElementById("photoInfo").textContent="";
-afficherMessage("Votre annonce a bien été envoyée. Elle est maintenant en attente de validation par l'administration. Elle sera visible sur ImmoConnect après approbation.","success");
+
+afficherMessage(
+"Votre annonce a bien été envoyée. Elle est maintenant en attente de validation par l'administration. Elle sera visible sur ImmoConnect après approbation.",
+"success"
+);
+
 window.scrollTo({top:0,behavior:"smooth"});
 
 }catch(erreur){
